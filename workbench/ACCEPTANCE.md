@@ -44,3 +44,11 @@ The browser walkthrough used synthetic data and practice personas. An independen
 - PostgreSQL regressions verify isolated signup/company allocation, strict payloads, blocked internal routes, pending upload denial, foreign source denial, safe report fields, unpublication, suspension and reference persistence.
 - Final checks passed: root tests (7), Workbench tests (19), PostgreSQL scenarios (6), Workbench typecheck/build and dependency audit (zero known advisories).
 - Public hosting, email verification/recovery, MFA, billing and the integrated eight-section audit remain open. These results apply to the local tested release.
+
+## GitHub portability check — 7 December 2026
+
+A fresh clone from the public GitHub repository matched all 251 tracked files byte for byte. A dependency install into that isolated clone initially stopped because pnpm required an explicit build-script decision for protobufjs. Its installed postinstall script was inspected: it checks dependency version compatibility. The workspace now explicitly allows that script.
+
+After removing the isolated clone's dependency folders, frozen-lockfile installation succeeded using the existing local package cache. Workbench type checking, all 19 Workbench regression tests and a production build passed from the isolated clone without copying the original node_modules, build output or environment file. This verifies the checked source on this Mac; a different operating system and architecture were not tested.
+
+The repository contains the current application code, branding, samples, database migrations, lockfile and current project documentation. Private environment values, account/client/report database contents, backup dumps, historical conversation and Notion source archives, and recovery/build artifacts remain outside the public repository. GitHub provides source access; it does not host this local application or synchronize its database across devices.

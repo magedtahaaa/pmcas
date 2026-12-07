@@ -18,4 +18,6 @@ overrides:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+  # Reviewed postinstall checks dependency version compatibility.
+  protobufjs: true
   unrs-resolver: true
