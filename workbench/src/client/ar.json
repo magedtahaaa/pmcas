@@ -603,5 +603,7 @@
   "No action required unless campaign-level reporting is needed for this client.": "لا يلزم إجراء إلا إذا احتاج هذا العميل تقارير على مستوى الحملة.",
   "this row has": "هذا الصف يستخدم",
   "requires": "يتطلب",
-  "this import is set to": "وهذا الاستيراد مضبوط على"
+  "this import is set to": "وهذا الاستيراد مضبوط على",
+  "Setup code": "رمز الإعداد",
+  "Enter the setup code from the server configuration.": "أدخل رمز الإعداد الموجود في إعدادات الخادم."
 }

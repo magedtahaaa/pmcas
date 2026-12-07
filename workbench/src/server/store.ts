@@ -181,15 +181,26 @@ export class PmcasStore {
       storageMode: this.storageMode,
       adminPasscodeConfigured: envPasscodeSet || this.data.adminClaimed,
       needsFirstRunClaim: !this.demoMode && !envPasscodeSet && !this.data.adminClaimed,
+      setupTokenRequired: Boolean(process.env.PMCAS_SETUP_TOKEN?.trim()),
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
       geminiEnabled: process.env.PMCAS_ENABLE_GEMINI_SUMMARY === 'true',
     };
   }
 
-  claimAdminPassword(password: string, email: string, name: string): { user: User; token: string } {
+  claimAdminPassword(password: string, email: string, name: string, setupToken?: string): { user: User; token: string } {
     const envPasscode = process.env.PMCAS_ADMIN_PASSCODE?.trim();
     if (this.demoMode || envPasscode || this.data.adminClaimed) {
       throw new HttpError(409, 'ADMIN_ALREADY_CLAIMED', 'Admin credentials are already configured.');
+    }
+    // On a hosted server the first visitor must not become the administrator: the operator's
+    // setup token (PMCAS_SETUP_TOKEN, kept outside the app) is required for the first claim.
+    const expectedToken = process.env.PMCAS_SETUP_TOKEN?.trim();
+    if (expectedToken) {
+      const given = crypto.createHash('sha256').update(setupToken ?? '').digest();
+      const expected = crypto.createHash('sha256').update(expectedToken).digest();
+      if (!crypto.timingSafeEqual(given, expected)) {
+        throw new HttpError(403, 'SETUP_TOKEN_INVALID', 'Enter the setup code from the server configuration.');
+      }
     }
     if (password.length < 12) {
       throw new HttpError(400, 'WEAK_PASSWORD', 'Passcode must be at least 12 characters.');

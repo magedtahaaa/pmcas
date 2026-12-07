@@ -130,9 +130,12 @@ export function createPmcasApp(providedStore?: PmcasStore) {
 
   app.post('/api/auth/claim-admin', (req, res, next) => {
     try {
-      const schema = z.object({ password: z.string().min(12).max(128), email: z.email().max(254), name: z.string().trim().min(1).max(100) });
-      const { password, email, name } = schema.parse(req.body);
-      const result = store.claimAdminPassword(password, email, name);
+      const schema = z.object({
+        password: z.string().min(12).max(128), email: z.email().max(254), name: z.string().trim().min(1).max(100),
+        setupToken: z.string().max(200).optional(),
+      });
+      const { password, email, name, setupToken } = schema.parse(req.body);
+      const result = store.claimAdminPassword(password, email, name, setupToken);
       respondWithSession(res, result);
     } catch (err) {
       next(err);

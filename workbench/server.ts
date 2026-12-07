@@ -1,20 +1,30 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { localHttpSecurity } from './src/server/httpSecurity.ts';
+import { localHttpSecurity, parsePublicOrigin } from './src/server/httpSecurity.ts';
 import { openWorkbenchDatabase } from './src/server/postgres.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PMCAS_PORT ?? 3001);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid local port.');
+const publicOrigin = parsePublicOrigin(process.env.PMCAS_PUBLIC_ORIGIN);
+// Loopback unless a hosted deployment says otherwise (inside a container behind a reverse proxy).
+const bindHost = process.env.PMCAS_BIND_HOST?.trim() || '127.0.0.1';
+if (publicOrigin?.protocol === 'https:' && process.env.PMCAS_SECURE_COOKIES !== 'true') {
+  throw new Error('An https PMCAS_PUBLIC_ORIGIN requires PMCAS_SECURE_COOKIES=true.');
+}
+if (publicOrigin && !process.argv.includes('--demo') && !process.env.PMCAS_ADMIN_PASSCODE?.trim() && !process.env.PMCAS_SETUP_TOKEN?.trim()) {
+  throw new Error('A hosted workspace needs PMCAS_SETUP_TOKEN (first administrator setup) or PMCAS_ADMIN_PASSCODE.');
+}
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required. Start PostgreSQL and apply the project migrations.');
 const demo = process.argv.includes('--demo');
 const db = await openWorkbenchDatabase(databaseUrl, demo);
 const app = express();
 app.disable('x-powered-by');
+if (process.env.PMCAS_TRUST_PROXY === 'true') app.set('trust proxy', 1);
 
-app.use(localHttpSecurity(port, process.argv.includes('--production')));
+app.use(localHttpSecurity(port, process.argv.includes('--production'), publicOrigin));
 
 app.use('/api', express.json({ limit: '6mb' }));
 app.use('/api', (error: { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -33,8 +43,8 @@ if (process.argv.includes('--production')) {
   app.use(vite.middlewares);
 }
 
-const server = app.listen(port, '127.0.0.1', () => {
-  console.log('PMCAS ' + (demo ? 'demo' : 'workspace') + ' running at http://127.0.0.1:' + port);
+const server = app.listen(port, bindHost, () => {
+  console.log('PMCAS ' + (demo ? 'demo' : 'workspace') + ' running at ' + (publicOrigin?.origin ?? 'http://127.0.0.1:' + port));
 });
 server.requestTimeout = 15000;
 server.headersTimeout = 10000;

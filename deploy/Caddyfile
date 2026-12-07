@@ -1,0 +1,11 @@
+# Caddy obtains and renews HTTPS certificates automatically for the domains below.
+{$PMCAS_DOMAIN} {
+	encode gzip
+	reverse_proxy workbench:3001
+}
+
+# Synthetic demo (only when started with --profile demo and PMCAS_DEMO_DOMAIN is set).
+{$PMCAS_DEMO_DOMAIN} {
+	encode gzip
+	reverse_proxy demo:3001
+}

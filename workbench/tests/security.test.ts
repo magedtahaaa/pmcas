@@ -275,3 +275,43 @@ test('Rule configuration changes are limited to clients in the administered work
   });
   assert.equal(created.clientId, 'client-velox');
 });
+
+test('A hosted origin is trusted exactly, and the first administrator needs the setup code', async () => {
+  const { parsePublicOrigin } = await import('../src/server/httpSecurity.ts');
+  assert.throws(() => parsePublicOrigin('https://pmcas.example.com/app'));
+  const origin = parsePublicOrigin('https://pmcas.example.com')!;
+  const store = new PmcasStore(createSeedData(), { durable: true, demoMode: false, secret: randomBytes(32) });
+  const app = express();
+  app.use(localHttpSecurity(0, true, origin));
+  app.use(createPmcasApp(store).app);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const port = (server.address() as { port: number }).port;
+  const send = (path: string, body: unknown, headers: Record<string, string>) => new Promise<{ status: number; body: string; hsts?: string }>((resolve, reject) => {
+    const payload = JSON.stringify(body);
+    const req = http.request({ host: '127.0.0.1', port, path, method: 'POST', headers: {
+      Host: 'pmcas.example.com', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload), ...headers,
+    } }, (response) => {
+      let text = '';
+      response.on('data', (chunk) => { text += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode!, body: text, hsts: response.headers['strict-transport-security'] as string | undefined }));
+    });
+    req.on('error', reject);
+    req.end(payload);
+  });
+  const previous = process.env.PMCAS_SETUP_TOKEN;
+  process.env.PMCAS_SETUP_TOKEN = 'operator-setup-code-123';
+  try {
+    const claim = { password: 'a-long-passcode-1', email: 'owner@example.com', name: 'Owner' };
+    assert.equal((await send('/api/auth/claim-admin', claim, { Origin: 'http://pmcas.example.com' })).status, 403, 'http origin is not the https origin');
+    const noCode = await send('/api/auth/claim-admin', claim, { Origin: 'https://pmcas.example.com' });
+    assert.equal(noCode.status, 403);
+    assert.match(noCode.body, /SETUP_TOKEN_INVALID/);
+    assert.equal(noCode.hsts, 'max-age=31536000');
+    const ok = await send('/api/auth/claim-admin', { ...claim, setupToken: 'operator-setup-code-123' }, { Origin: 'https://pmcas.example.com' });
+    assert.equal(ok.status, 200, ok.body);
+  } finally {
+    if (previous === undefined) delete process.env.PMCAS_SETUP_TOKEN; else process.env.PMCAS_SETUP_TOKEN = previous;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
