@@ -15,9 +15,11 @@ import { RecommendationPriorityBadge } from "@/components/recommendations/recomm
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatAuditEnum, formatScore, toBadgeConfidenceLevel, toBadgeRiskLevel, toWorkflowStatus } from "@/lib/audits/format";
+import { formatAuditEnum, toBadgeConfidenceLevel, toBadgeRiskLevel, toWorkflowStatus } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
 import { buildAuditReportModel } from "@/lib/reports/audit-report";
+import { buildActionPlan, buildClientSummary, getDiagnosisText, getRiskReason } from "@/lib/reports/client-narrative";
+import { getScalingReadiness } from "@/lib/reports/readiness";
 import { getAuditReport } from "@/lib/reports/queries";
 
 export const dynamic = "force-dynamic";
@@ -40,9 +42,11 @@ export default async function ClientReadyAuditReportPage({
   const priorityFindings = report.priorityFindings.slice(0, 6);
   const topRecommendations = report.topRecommendations.slice(0, 6);
   const roadmapExperiments = report.experimentPreview.slice(0, 6);
-  const readiness = getClientReadiness({
+  const readiness = getScalingReadiness({
     overallRiskLevel: report.overallRiskLevel,
     overallScore: report.overallScore,
+    overallConfidence: report.overallConfidence,
+    completionPercentage: report.scoreSummary.completionPercentage,
     scalingReadiness: audit.scalingReadiness,
   });
   const clientSummary = buildClientSummary({
@@ -52,8 +56,8 @@ export default async function ClientReadyAuditReportPage({
     completionPercentage: report.scoreSummary.completionPercentage,
     highestRiskSections: report.highestRiskSections,
     criticalHighFindingsCount: report.criticalOrHighFindings.length,
-    recommendationsCount: audit.recommendations.length,
-    experimentsCount: audit.experiments.length,
+    recommendationsCount: report.activeRecommendations.length,
+    experimentsCount: report.activeExperiments.length,
   });
   const actionPlan = buildActionPlan({
     completionPercentage: report.scoreSummary.completionPercentage,
@@ -144,6 +148,7 @@ export default async function ClientReadyAuditReportPage({
         </HealthTile>
         <HealthTile label="Readiness" tone={readiness.tone}>
           <Badge variant={readiness.variant}>{readiness.label}</Badge>
+          <span className="mt-2 block text-xs leading-5 text-muted-foreground">{readiness.reason}</span>
         </HealthTile>
         <HealthTile label="Completion" tone={report.scoreSummary.completionPercentage < 100 ? "findings" : "audits"}>
           {report.scoreSummary.completionPercentage}%
@@ -159,10 +164,10 @@ export default async function ClientReadyAuditReportPage({
           {report.criticalOrHighFindings.length}
         </HealthTile>
         <HealthTile label="Recommendations" tone="recommendations">
-          {audit.recommendations.length}
+          {report.activeRecommendations.length}
         </HealthTile>
         <HealthTile label="Experiments" tone="experiments">
-          {audit.experiments.length}
+          {report.activeExperiments.length}
         </HealthTile>
         <HealthTile label="Risk state" tone={overallRisk ? "findings" : "neutral"}>
           {overallRisk ? <RiskBadge risk={overallRisk} /> : <Badge variant="neutral">No risk yet</Badge>}
@@ -517,198 +522,3 @@ function EmptyBlock({ title, description }: { title: string; description: string
   );
 }
 
-function buildClientSummary({
-  overallScore,
-  overallConfidence,
-  readinessLabel,
-  completionPercentage,
-  highestRiskSections,
-  criticalHighFindingsCount,
-  recommendationsCount,
-  experimentsCount,
-}: {
-  overallScore: number | null;
-  overallConfidence: string | null;
-  readinessLabel: string;
-  completionPercentage: number;
-  highestRiskSections: Array<{ sectionName: string; riskLevel: string | null }>;
-  criticalHighFindingsCount: number;
-  recommendationsCount: number;
-  experimentsCount: number;
-}) {
-  const scoreText =
-    overallScore === null
-      ? "The audit is not fully scored yet, so conclusions should be treated as a partial diagnostic"
-      : `The audit currently scores ${formatScore(overallScore)} with ${formatAuditEnum(
-          overallConfidence,
-        ).toLowerCase()} confidence`;
-  const riskText =
-    highestRiskSections.length > 0
-      ? `The main risk areas are ${highestRiskSections
-          .slice(0, 3)
-          .map((section) => `${section.sectionName} (${formatAuditEnum(section.riskLevel)})`)
-          .join(", ")}`
-      : "The main risk areas are not available until more criteria are scored";
-
-  return `${scoreText}. The current readiness signal is ${readinessLabel.toLowerCase()}, with ${completionPercentage}% of criteria completed. ${riskText}. The report includes ${criticalHighFindingsCount} critical/high findings, ${recommendationsCount} recommendations, and ${experimentsCount} experiments to guide the next action discussion.`;
-}
-
-function getDiagnosisText(report: ReturnType<typeof buildAuditReportModel>) {
-  if (report.highestRiskSections.length === 0) {
-    return "The diagnosis is incomplete because no scored risk sections are available yet.";
-  }
-
-  const sectionNames = report.highestRiskSections
-    .slice(0, 3)
-    .map((section) => section.sectionName)
-    .join(", ");
-
-  return `The current audit points to ${sectionNames} as the main areas to review before treating the account as ready to scale. This is supported by ${report.criticalOrHighFindings.length} critical/high findings and ${report.topRecommendations.length} prioritized recommendations.`;
-}
-
-function getRiskReason(riskLevel: string | null) {
-  switch (riskLevel) {
-    case "CRITICAL_GAP":
-      return "Critical gap: this area can block confident scaling decisions.";
-    case "RISK_AREA":
-      return "Risk area: this area may create material friction or unreliable interpretation.";
-    case "NEEDS_IMPROVEMENT":
-      return "Needs improvement: this area should be tightened before it is treated as stable.";
-    case "STRONG":
-      return "Strong: this area is comparatively stable but still included in the report view.";
-    default:
-      return "More scored responses are needed before risk can be interpreted.";
-  }
-}
-
-function buildActionPlan({
-  completionPercentage,
-  criticalHighFindingsCount,
-  topRecommendations,
-  roadmapExperiments,
-}: {
-  completionPercentage: number;
-  criticalHighFindingsCount: number;
-  topRecommendations: Array<{ title: string }>;
-  roadmapExperiments: Array<{ primaryMetric: string; proposedChange: string }>;
-}) {
-  const firstRecommendation = topRecommendations[0]?.title;
-  const firstExperiment = roadmapExperiments[0];
-
-  return [
-    {
-      step: "Step 1",
-      label: "Immediate actions",
-      value:
-        criticalHighFindingsCount > 0
-          ? "Review the critical/high findings and confirm which blockers must be addressed before scaling decisions."
-          : "Review the current findings and complete any missing criteria before presenting final conclusions.",
-    },
-    {
-      step: "Step 2",
-      label: "Short-term actions",
-      value: firstRecommendation
-        ? `Prioritize the top recommendation: ${firstRecommendation}.`
-        : "Create recommendations from accepted findings before defining the next action sequence.",
-    },
-    {
-      step: "Step 3",
-      label: "Next measurement step",
-      value: firstExperiment
-        ? `Track ${firstExperiment.primaryMetric} for the proposed change: ${firstExperiment.proposedChange}.`
-        : completionPercentage < 100
-          ? "Complete unanswered criteria so section scores and confidence can be interpreted more reliably."
-          : "Select the primary metric for the next approved experiment before implementation.",
-    },
-  ];
-}
-
-function getClientReadiness({
-  overallRiskLevel,
-  overallScore,
-  scalingReadiness,
-}: {
-  overallRiskLevel: string | null;
-  overallScore: number | null;
-  scalingReadiness: string | null;
-}) {
-  const capturedValue = scalingReadiness?.trim();
-
-  if (capturedValue && !isGenericReadinessValue(capturedValue)) {
-    const normalizedValue = capturedValue.toUpperCase().replace(/\s+/g, "_");
-
-    if (
-      normalizedValue.includes("BLOCK") ||
-      normalizedValue.includes("NOT_READY") ||
-      normalizedValue.includes("NOT_TO_SCALE")
-    ) {
-      return {
-        label: formatAuditEnum(capturedValue),
-        tone: "findings" as const,
-        variant: "danger" as const,
-      };
-    }
-
-    if (
-      normalizedValue.includes("CAUTION") ||
-      normalizedValue.includes("INTERVENTION") ||
-      normalizedValue.includes("NEED")
-    ) {
-      return {
-        label: formatAuditEnum(capturedValue),
-        tone: "findings" as const,
-        variant: "warning" as const,
-      };
-    }
-
-    return {
-      label: formatAuditEnum(capturedValue),
-      tone: "recommendations" as const,
-      variant: "success" as const,
-    };
-  }
-
-  if (overallRiskLevel === "CRITICAL_GAP" || (overallScore !== null && overallScore < 40)) {
-    return {
-      label: "Scaling Blocked",
-      tone: "findings" as const,
-      variant: "danger" as const,
-    };
-  }
-
-  if (overallRiskLevel === "RISK_AREA" || (overallScore !== null && overallScore < 60)) {
-    return {
-      label: "Needs Intervention",
-      tone: "findings" as const,
-      variant: "warning" as const,
-    };
-  }
-
-  if (overallRiskLevel === "NEEDS_IMPROVEMENT" || (overallScore !== null && overallScore < 80)) {
-    return {
-      label: "Ready With Caution",
-      tone: "audits" as const,
-      variant: "warning" as const,
-    };
-  }
-
-  if (overallRiskLevel === "STRONG" || (overallScore !== null && overallScore >= 80)) {
-    return {
-      label: "Ready to Scale",
-      tone: "recommendations" as const,
-      variant: "success" as const,
-    };
-  }
-
-  return {
-    label: "Readiness Not Assessed",
-    tone: "neutral" as const,
-    variant: "neutral" as const,
-  };
-}
-
-function isGenericReadinessValue(value: string) {
-  return ["CAPTURED", "NOT_CAPTURED", "NOT CAPTURED", "TRUE", "FALSE", "YES", "NO"].includes(
-    value.trim().toUpperCase(),
-  );
-}

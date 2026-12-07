@@ -1,3 +1,4 @@
+import { calculatePriorityScore, deriveLegacyEase } from "@/lib/prioritization";
 import {
   isAuditSectionKey,
   isFindingConfidence,
@@ -110,7 +111,6 @@ export type CreateExperimentField =
   | "secondaryMetric"
   | "impact"
   | "confidenceScore"
-  | "ease"
   | "effort"
   | "owner"
   | "status"
@@ -308,7 +308,6 @@ export function parseCreateExperimentFormData(formData: FormData):
   const secondaryMetric = getOptionalString(formData, "secondaryMetric");
   const impact = getWholeNumber(formData, "impact");
   const confidenceScore = getWholeNumber(formData, "confidenceScore");
-  const ease = getWholeNumber(formData, "ease");
   const effort = getWholeNumber(formData, "effort");
   const owner = getString(formData, "owner");
   const status = getString(formData, "status");
@@ -329,10 +328,6 @@ export function parseCreateExperimentFormData(formData: FormData):
 
   if (!isExperimentScore(confidenceScore)) {
     fieldErrors.confidenceScore = "Confidence must be a whole number from 1 to 5.";
-  }
-
-  if (!isExperimentScore(ease)) {
-    fieldErrors.ease = "Ease must be a whole number from 1 to 5.";
   }
 
   if (!isExperimentScore(effort)) {
@@ -379,9 +374,10 @@ export function parseCreateExperimentFormData(formData: FormData):
       secondaryMetric,
       impact,
       confidenceScore,
-      ease,
+      // Legacy column kept for backward compatibility; it does not affect priority.
+      ease: deriveLegacyEase(effort),
       effort,
-      priorityScore: impact + confidenceScore + ease - effort,
+      priorityScore: calculatePriorityScore({ impact, confidence: confidenceScore, effort }),
       owner: owner as ExperimentOwnerValue,
       status: status as ExperimentStatusValue,
       deadline,

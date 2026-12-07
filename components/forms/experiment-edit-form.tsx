@@ -19,6 +19,7 @@ import {
 } from "@/lib/experiments/constants";
 import { initialExperimentFormState } from "@/lib/experiments/validation";
 import { cn } from "@/lib/utils";
+import { calculatePriorityScore, PRIORITY_FORMULA_LABEL } from "@/lib/prioritization";
 
 export type ExperimentEditValues = {
   id: string;
@@ -31,7 +32,6 @@ export type ExperimentEditValues = {
   secondaryMetric: string;
   impact: number;
   confidenceScore: number;
-  ease: number;
   effort: number;
   owner: ExperimentOwnerValue;
   status: ExperimentStatusValue;
@@ -46,8 +46,11 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
   const [values, setValues] = useState<ExperimentEditValues>(experiment);
   const updateAction = updateExperimentAction.bind(null, experiment.id);
   const [state, formAction] = useActionState(updateAction, initialExperimentFormState);
-  const computedPriority =
-    values.impact + values.confidenceScore + values.ease - values.effort;
+  const computedPriority = calculatePriorityScore({
+    impact: values.impact,
+    confidence: values.confidenceScore,
+    effort: values.effort,
+  });
 
   useEffect(() => {
     if (!state.ok) {
@@ -185,14 +188,6 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
             />
 
             <ScoreSelect
-              label="Ease"
-              name="ease"
-              value={values.ease}
-              error={state.fieldErrors?.ease}
-              onChange={(value) => setValues({ ...values, ease: value })}
-            />
-
-            <ScoreSelect
               label="Effort"
               name="effort"
               value={values.effort}
@@ -253,7 +248,7 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
             </p>
             <p className="mt-1 text-lg font-semibold">{computedPriority}</p>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Calculated as impact + confidence + ease - effort.
+              Calculated as {PRIORITY_FORMULA_LABEL}.
             </p>
           </div>
 
@@ -329,7 +324,7 @@ function ScoreSelect({
   onChange,
 }: {
   label: string;
-  name: "impact" | "confidenceScore" | "ease" | "effort";
+  name: "impact" | "confidenceScore" | "effort";
   value: number;
   error?: string;
   onChange: (value: number) => void;

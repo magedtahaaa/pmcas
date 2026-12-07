@@ -31,7 +31,7 @@ import { AuditWorkspaceGroup } from "@/components/audit/audit-workspace-group";
 import { formatScore } from "@/lib/audits/format";
 import { formatMetricValue } from "@/lib/brands/format";
 import { getAuditWorkspace } from "@/lib/audits/queries";
-import { calculateAuditScoreSummary, type SectionScoreInput } from "@/lib/scoring";
+import { calculateAuditScoreFromRecords } from "@/lib/scoring";
 
 export const dynamic = "force-dynamic";
 
@@ -50,26 +50,7 @@ export default async function AuditWorkspacePage({
   const responsesByCriteriaId = new Map(
     audit.responses.map((response) => [response.criteriaId, response]),
   );
-  const sectionScoreInputs: SectionScoreInput[] = audit.template.sections.map((section) => ({
-    id: section.id,
-    name: section.name,
-    weight: section.weight,
-    criteria: section.criteria.map((criterion) => {
-      const response = responsesByCriteriaId.get(criterion.id);
-
-      return {
-        id: criterion.id,
-        weight: criterion.weight,
-        response: response
-          ? {
-              score0To5: response.score0To5,
-              confidence: response.confidence,
-            }
-          : null,
-      };
-    }),
-  }));
-  const scoreSummary = calculateAuditScoreSummary(sectionScoreInputs);
+  const scoreSummary = calculateAuditScoreFromRecords(audit.template.sections, audit.responses);
   const sectionScoresById = new Map(
     scoreSummary.sectionScores.map((sectionScore) => [sectionScore.sectionId, sectionScore]),
   );
@@ -179,10 +160,10 @@ export default async function AuditWorkspacePage({
   const sectionAnchors = Object.fromEntries(
     sectionNavItems.map((section) => [section.sectionId, section.anchorId]),
   );
-  const displayedOverallScore = scoreSummary.overallScore ?? audit.overallScore;
-  const displayedOverallRisk = scoreSummary.overallRiskLevel ?? audit.overallRisk;
-  const displayedOverallConfidence =
-    scoreSummary.overallConfidence ?? audit.overallConfidence;
+  // Always derived from current responses; Audit.overallScore is only a cache for list views.
+  const displayedOverallScore = scoreSummary.overallScore;
+  const displayedOverallRisk = scoreSummary.overallRiskLevel;
+  const displayedOverallConfidence = scoreSummary.overallConfidence ?? "LOW";
   const highestRiskSection = scoreSummary.highestRiskSections[0];
   const highSeverityFindings = findings.filter(
     (finding) => finding.severity === "CRITICAL" || finding.severity === "HIGH",

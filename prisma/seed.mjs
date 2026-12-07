@@ -1,5 +1,6 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { calculateAuditScoreFromRecords, getPersistedAuditScore } from "../lib/scoring/index.ts";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is required; seed only a disposable development database.");
@@ -916,9 +917,6 @@ async function seed() {
       templateId: ids.template,
       title: "May 2026 PMCAS Conversion Audit",
       auditDate: new Date("2026-05-05T10:00:00.000Z"),
-      overallScore: 43,
-      overallRisk: "RISK_AREA",
-      overallConfidence: "MEDIUM",
       scalingReadiness:
         "Not ready to scale until measurement reliability, checkout leakage, offer clarity, CRM recovery, and WhatsApp SLA are improved.",
       summary:
@@ -931,6 +929,20 @@ async function seed() {
       ...response,
       auditId: ids.audit,
     })),
+  });
+
+  // Store the score derived from the seeded responses, the same way the app does after each save.
+  const seededTemplate = await prisma.auditTemplate.findUniqueOrThrow({
+    where: { id: ids.template },
+    select: { sections: { select: { id: true, name: true, weight: true, criteria: { select: { id: true, weight: true } } } } },
+  });
+  const seededResponses = await prisma.auditResponse.findMany({
+    where: { auditId: ids.audit },
+    select: { criteriaId: true, score0To5: true, confidence: true },
+  });
+  await prisma.audit.update({
+    where: { id: ids.audit },
+    data: getPersistedAuditScore(calculateAuditScoreFromRecords(seededTemplate.sections, seededResponses)),
   });
 
   await prisma.finding.createMany({
