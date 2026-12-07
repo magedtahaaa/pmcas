@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { useSubmitWithoutReset } from "@/lib/ui/use-submit-without-reset";
 import { businessModelOptions, type BusinessModelValue } from "@/lib/brands/constants";
 import {
   initialBrandFormState,
@@ -37,8 +37,7 @@ type BrandFormAction = (
   formData: FormData,
 ) => Promise<BrandFormState>;
 
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ label, pending }: { label: string; pending: boolean }) {
   const { t } = useI18n();
 
   return (
@@ -77,6 +76,8 @@ export function BrandForm({
 }) {
   const { t } = useI18n();
   const [state, formAction] = useActionState(action, initialBrandFormState);
+  // Keep typed values when validation fails (a <form action> would clear them).
+  const submit = useSubmitWithoutReset(formAction);
   const mainChannelsValue = defaultValues?.mainChannels?.join(", ") ?? "";
 
   return (
@@ -85,7 +86,7 @@ export function BrandForm({
         <CardTitle>{title ?? t("Brand context")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="grid gap-5" noValidate>
+        <form onSubmit={submit.onSubmit} className="grid gap-5" noValidate>
           {state.message ? (
             <div
               className={cn(
@@ -255,7 +256,7 @@ export function BrandForm({
                 {t("Cancel")}
               </Button>
             ) : null}
-            <SubmitButton label={submitLabel ?? t("Save brand")} />
+            <SubmitButton label={submitLabel ?? t("Save brand")} pending={submit.pending} />
           </div>
         </form>
       </CardContent>

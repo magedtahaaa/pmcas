@@ -42,3 +42,23 @@ test('sample client ids in demo and owner workspaces resolve to the same brand l
   assert.deepEqual(workbenchClientIdCandidates('sample-client-velox'), ['sample-client-velox', 'client-velox']);
   assert.deepEqual(workbenchClientIdCandidates('cl_123'), ['cl_123']);
 });
+
+test('the client to link a new brand to is read only from a well-formed internal header', async () => {
+  const { parseClientToLink } = await import('../lib/brands/workbench-link.ts');
+  const header = encodeURIComponent(JSON.stringify({ id: 'client-1', name: 'متجر', currency: 'SAR', channels: ['Google Ads', 3] }));
+  assert.deepEqual(parseClientToLink(header), { id: 'client-1', name: 'متجر', currency: 'SAR', channels: ['Google Ads'] });
+  assert.equal(parseClientToLink(null), null);
+  assert.equal(parseClientToLink('%E0%A4%A'), null);
+  assert.equal(parseClientToLink(encodeURIComponent(JSON.stringify({ name: 'x' }))), null);
+});
+
+test('displayed scores never cross a risk threshold, and metric values accept % and thousands separators', async () => {
+  const { toDisplayScore, getRiskLevelFromScore } = await import('../lib/scoring/index.ts');
+  const { normalizeMetricNumber } = await import('../lib/audits/manual-workflow-validation.ts');
+  for (const score of [39.76, 59.999, 79.5, 80, 0, 100]) {
+    assert.equal(getRiskLevelFromScore(toDisplayScore(score)), getRiskLevelFromScore(score), String(score));
+  }
+  assert.equal(normalizeMetricNumber('-23.7%'), '-23.7');
+  assert.equal(normalizeMetricNumber('1,250'), '1250');
+  assert.equal(normalizeMetricNumber(null), null);
+});

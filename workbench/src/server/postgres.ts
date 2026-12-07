@@ -9,6 +9,10 @@ import { PmcasStore } from './store.ts';
 
 type PersistedState = { data: PmcasStoreData; signingKey: string };
 
+/** Channel names used for consulting brands (same wording as scripts/sync-clients-to-brands.ts). */
+const CHANNEL_NAMES: Partial<Record<string, string>> = {
+  google_ads: 'Google Ads', meta_ads: 'Meta', tiktok_ads: 'TikTok', snapchat_ads: 'Snapchat',
+};
 const DRAFT_SUMMARY_PATH = /^\/api\/clients\/[^/]+\/reports\/[^/]+\/draft-summary$/;
 
 function blankWorkspace(): PmcasStoreData {
@@ -232,6 +236,23 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
   }
 
   /**
+   * A client this internal user may see, with what a new consulting brand for it can start from.
+   * Used when the consultant opens the consulting audit of a client that has no linked brand yet.
+   */
+  async function resolveClientForUser(cookieHeader: string | undefined, clientId: string) {
+    const context = await sessionContext(cookieHeader);
+    if (!context) return null;
+    const client = context.store.listAuthorizedWorkspacesAndClients(context.user.id)
+      .flatMap((entry) => entry.clients).find((entry) => entry.id === clientId);
+    if (!client) return null;
+    const channels = [...new Set(context.store.data.sourceAccounts
+      .filter((account) => account.clientId === client.id && account.mode === 'campaign_media')
+      .map((account) => CHANNEL_NAMES[account.provider])
+      .filter((channel): channel is string => Boolean(channel)))];
+    return { id: client.id, name: client.name, currency: client.reportingCurrency, channels };
+  }
+
+  /**
    * Read-only consulting status for the clients this user may see: the linked brand and its latest audit.
    * Returns null when there is no valid internal session.
    */
@@ -263,9 +284,13 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
     return clients.map((client) => {
       const row = workbenchClientIdCandidates(client.id).map((key) => byKey.get(key)).find(Boolean);
       const clientFindings = openFindings.filter((finding) => finding.clientId === client.id);
+      const data = context.store.data;
       return {
         clientId: client.id,
+        portalStatus: (data.portalProfiles ?? []).find((profile) => profile.clientId === client.id)?.status ?? null,
         dataChecks: {
+          hasData: data.revisions.some((revision) => revision.clientId === client.id && revision.status === 'active'),
+          completedRuns: data.auditRuns.filter((run) => run.clientId === client.id && run.status === 'completed').length,
           openFindings: clientFindings.length,
           highSeverity: clientFindings.filter((finding) => finding.severity === 'high').length,
         },
@@ -283,5 +308,5 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
     });
   }
 
-  return { pool, handleApi, processNextAudit, resolveSessionUser, consultingSummary };
+  return { pool, handleApi, processNextAudit, resolveSessionUser, resolveClientForUser, consultingSummary };
 }

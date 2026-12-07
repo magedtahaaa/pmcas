@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import {
   calculateAuditScoreFromRecords,
+  toDisplayScore,
   type ScoringConfidenceLevel,
   type ScoringRiskLevel,
 } from "@/lib/scoring";
@@ -307,7 +308,7 @@ function buildSectionScorePreview(
         sectionName: section.name,
         shortName: getShortSectionName(section.sectionKey, section.name),
         score: rawScore,
-        chartScore: rawScore === null ? 0 : Math.round(rawScore),
+        chartScore: rawScore === null ? 0 : toDisplayScore(rawScore),
         riskLevel: score?.riskLevel ?? null,
         confidence: score?.confidence ?? null,
         answeredCriteria: score?.answeredCriteria ?? 0,

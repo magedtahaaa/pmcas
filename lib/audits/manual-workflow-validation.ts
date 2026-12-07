@@ -156,6 +156,11 @@ function getOptionalString(formData: FormData, field: string) {
   return value || null;
 }
 
+export function normalizeMetricNumber(value: string | null) {
+  if (value === null) return null;
+  return value.replace(/[\s,]/g, "").replace(/%$/, "") || null;
+}
+
 function getWholeNumber(formData: FormData, field: string) {
   return Number(getString(formData, field));
 }
@@ -172,7 +177,8 @@ export function parseCreateFindingFormData(formData: FormData):
   const severity = getString(formData, "severity");
   const confidence = getString(formData, "confidence");
   const relatedMetricName = getOptionalString(formData, "relatedMetricName");
-  const relatedMetricValue = getOptionalString(formData, "relatedMetricValue");
+  // Accept how consultants write numbers ("1,250", "-23.7%"); the column stores the number itself.
+  const relatedMetricValue = normalizeMetricNumber(getOptionalString(formData, "relatedMetricValue"));
   const status = getString(formData, "status");
 
   if (!isAuditSectionKey(sectionKey)) {

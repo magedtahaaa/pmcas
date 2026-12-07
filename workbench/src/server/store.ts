@@ -27,6 +27,13 @@ import type {
 } from '../shared/types.ts';
 import { createSeedData, type PmcasStoreData } from './seedData.ts';
 
+/** Display names for the media source account created with a new client. */
+const PROVIDER_LABELS: Record<SourceAccount['provider'], string> = {
+  google_ads: 'Google Ads', meta_ads: 'Meta Ads', tiktok_ads: 'TikTok Ads', snapchat_ads: 'Snapchat Ads',
+  ga4: 'GA4', backend_orders: 'Orders',
+};
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
+
 export class HttpError extends Error {
   status: number;
   code: string;
@@ -1317,9 +1324,11 @@ export class PmcasStore {
     creditDateConvention?: 'click_date' | 'conversion_date';
     attributionWindow?: string;
     correlationId: string;
+    /** Who the activity log names, when someone other than the administrator triggers it (self-registration). */
+    activityActor?: { id: string; email: string };
   }): Client {
     this.requireWorkspaceAdmin(params.userId, params.workspaceId);
-    const actor = this.getUserById(params.userId)!;
+    const actor = params.activityActor ?? this.getUserById(params.userId)!;
     try { new Intl.DateTimeFormat('en', { timeZone: params.reportingTimezone }).format(); }
     catch { throw new HttpError(400, 'INVALID_TIMEZONE', 'Use a valid timezone such as Asia/Riyadh.'); }
     if (params.platformEvent && params.platformEvent === params.independentEvent) {
@@ -1347,7 +1356,7 @@ export class PmcasStore {
         clientId,
         provider: params.mediaProvider ?? 'google_ads',
         externalAccountId: params.mediaAccountId ?? clientId + "-media",
-        label: `Google Ads · ${newClient.name}`,
+        label: `${PROVIDER_LABELS[params.mediaProvider ?? 'google_ads']} · ${newClient.name}`,
         timezone: newClient.reportingTimezone,
         currency: newClient.reportingCurrency,
         status: 'csv_manual',
@@ -1359,7 +1368,7 @@ export class PmcasStore {
         clientId,
         provider: 'backend_orders',
         externalAccountId: params.independentAccountId ?? clientId + "-orders",
-        label: `Independent Orders · ${newClient.name}`,
+        label: `${ARABIC_SCRIPT.test(newClient.name) ? 'طلبات المتجر' : 'Store orders'} · ${newClient.name}`,
         timezone: newClient.reportingTimezone,
         currency: newClient.reportingCurrency,
         status: 'csv_manual',

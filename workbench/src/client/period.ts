@@ -16,3 +16,12 @@ export function defaultPeriod(clientId: string) {
   };
   return { start: isoDay(start), end: isoDay(today) };
 }
+
+/** A stored UTC timestamp shown in the viewer's local time, e.g. "2026-12-08 01:33". */
+export function formatLocalDateTime(iso: string, withSeconds = false) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const text = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return withSeconds ? `${text}:${pad(date.getSeconds())}` : text;
+}

@@ -5,10 +5,16 @@ let activeLocale = 'ar';
 const dictionary: Record<string, string> = translations;
 const fragments = Object.keys(dictionary).filter((key) => key.length > 1)
   .sort((a, b) => b.length - a.length);
-const pattern = new RegExp(fragments.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+// Fragments match only between non-word characters. The boundary is part of the pattern (not checked
+// after matching), so "10 conversions" can still translate "conversions" instead of skipping "0 conversions".
+const pattern = new RegExp('(?<![A-Za-z0-9_])(?:' + fragments.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-z0-9_])', 'g');
 
 export function setTranslationLocale(locale: string) {
   activeLocale = locale;
+}
+
+export function translationLocale() {
+  return activeLocale;
 }
 
 // User-entered values (client, campaign and account names, people, files, notes) are shown as
@@ -77,11 +83,7 @@ export function translateForLocale<T>(value: T, locale: string, keep?: string[])
   if ((keepSet ?? protectedTexts).has(normalized)) return value;
   if (dictionary[normalized] !== undefined) return dictionary[normalized] as T;
   const { masked, restore } = maskProtected(value, keepSet);
-  const result = masked.replace(pattern, (match, offset, text) => {
-    const before = text[offset - 1] ?? '';
-    const after = text[offset + match.length] ?? '';
-    return /[A-Za-z0-9_]/.test(before) || /[A-Za-z0-9_]/.test(after) ? match : dictionary[match];
-  });
+  const result = masked.replace(pattern, (match) => dictionary[match] ?? match);
   return restore(result) as T;
 }
 

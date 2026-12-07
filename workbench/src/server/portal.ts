@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { HttpError, type PmcasStore } from './store.ts';
 import { plans } from '../shared/plans.ts';
 import { collectUserText, translateForLocale } from '../client/localize.ts';
+import { buildClientReportLines } from './clientReport.ts';
 
 const planId = z.enum(['audit', 'follow-up', 'teams']);
 
@@ -45,12 +46,15 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
       if (!owner || !store.demoMode && !store.data.adminClaimed) {
         throw new HttpError(503, 'REGISTRATION_UNAVAILABLE', 'Registration is unavailable until the workspace is configured.');
       }
+      const userId = store.nextId('user');
+      const email = input.email.toLowerCase();
       const client = store.createClient({
         userId: owner.userId, workspaceId: owner.workspaceId, name: input.company,
         reportingTimezone: 'Asia/Riyadh', reportingCurrency: 'SAR', correlationId: req.correlationId!,
+        activityActor: { id: userId, email },
       });
       const user = {
-        id: store.nextId('user'), email: input.email.toLowerCase(), name: input.name,
+        id: userId, email, name: input.name,
         issuer: 'pmcas-local', subject: crypto.randomUUID(), active: true, accountType: 'client' as const,
         passwordHash: store.hashPassword(input.password),
       };
@@ -134,15 +138,10 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
       const report = publishedFor(req.authUserId!, req.params.reportId)[0];
       if (!report) throw new HttpError(404, 'REPORT_NOT_FOUND', 'Published report not found.');
       const reference = store.ensureReferences()[report.id];
-      const safe = (value: string) => value.replace(/[<>&]/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[char]!);
-      const lines = [report.title, report.periodStart + ' — ' + report.periodEnd, '',
-        'Spend: ' + (report.snapshotMetrics.spend.value ?? 'Unavailable') + ' ' + report.currency,
-        'Platform Conversions: ' + (report.snapshotMetrics.platformConversions.value ?? 'Unavailable'),
-        'Independent Conversions: ' + (report.snapshotMetrics.independentConversions.value ?? 'Unavailable'),
-        '', ...report.snapshotFindings.map((finding) => finding.title + ' · ' + finding.severity + ' · ' + finding.status)];
+      const language = req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar';
       res.setHeader('Content-Disposition', 'attachment; filename="' + reference + '.txt"');
-      res.type('text/plain').send(translateForLocale(lines.map(safe).join('\n'), req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar',
-        [client.name, report.title, ...collectUserText(report)].map(safe)));
+      res.type('text/plain').send(translateForLocale(buildClientReportLines(report, client).join('\n'), language,
+        [client.name, report.title, ...collectUserText(report)]));
     } catch (error) { next(error); }
   });
 

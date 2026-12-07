@@ -92,14 +92,14 @@ export async function createAuditForBrandAction(
   previousState: CreateAuditFormState,
   formData: FormData,
 ): Promise<CreateAuditFormState> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   void previousState;
   void formData;
 
   let auditId: string;
 
   try {
-    const result = await createAuditForBrand(brandId);
+    const result = await createAuditForBrand(brandId, locale);
 
     if (!result.success) {
       return {

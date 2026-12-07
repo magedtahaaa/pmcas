@@ -49,6 +49,15 @@ test('overall score uses section weights and excludes unscored sections', () => 
   assert.equal(result.highestRiskSections[0].sectionId, 'b');
 });
 
+test('within the same risk level, the lowest-scoring section ranks as highest risk', () => {
+  const result = calculateAuditScoreSummary([
+    section('a', [criterion('a1', 2), criterion('a2', 1), criterion('a3', 2)]),
+    section('b', [criterion('b1', 1), criterion('b2', 1), criterion('b3', 1)]),
+    section('c', [criterion('c1', 4)]),
+  ]);
+  assert.deepEqual(result.highestRiskSections.map((s) => s.sectionId), ['b', 'a', 'c']);
+});
+
 test('risk boundaries and confidence ties behave consistently', () => {
   assert.deepEqual([0, 39.9, 40, 59.9, 60, 79.9, 80, 100].map(getRiskLevelFromScore),
     ['CRITICAL_GAP', 'CRITICAL_GAP', 'RISK_AREA', 'RISK_AREA', 'NEEDS_IMPROVEMENT', 'NEEDS_IMPROVEMENT', 'STRONG', 'STRONG']);
@@ -67,4 +76,10 @@ test('CSV preserves real numbers, Arabic, quotes, delimiters, normalized lines a
     rows: [{ number: -12.5, text: 'نص, "تجريبي"\r\nسطر' }] });
   assert.equal(csv, '"number","text"\r\n"-12.5","نص, ""تجريبي""\nسطر"');
   assert.equal(withUtf8Bom(csv).charCodeAt(0), 0xfeff);
+});
+
+test('export dates use the same local day the app shows, not the UTC day', async () => {
+  const { toLocalIsoDate } = await import('../lib/export/csv.ts');
+  assert.equal(toLocalIsoDate(new Date(2026, 11, 8, 0, 30)), '2026-12-08');
+  assert.equal(toLocalIsoDate(new Date(2026, 0, 1, 23, 59)), '2026-01-01');
 });

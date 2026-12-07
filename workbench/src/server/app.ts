@@ -1,4 +1,5 @@
 import { portalRouter } from './portal.ts';
+import { formatNumber } from '../shared/format.ts';
 import { decorateReferences } from './references.ts';
 import { collectUserText, translateForLocale } from '../client/localize.ts';
 import crypto from 'crypto';
@@ -601,13 +602,13 @@ export function createPmcasApp(providedStore?: PmcasStore) {
         ``,
         `| Metric | Value | Notes |`,
         `|---|---|---|`,
-        `| Spend | ${m.spend.available ? `${m.spend.value?.toFixed(2)} ${report.currency ?? ''}` : 'Unavailable'} | ${m.spend.unavailableReason ?? 'OK'} |`,
+        `| Spend | ${m.spend.available ? `${formatNumber(m.spend.value ?? 0, 2)} ${report.currency ?? ''}` : 'Unavailable'} | ${m.spend.unavailableReason ?? 'OK'} |`,
         `| Impressions | ${m.impressions.available ? m.impressions.value : 'Unavailable'} | ${m.impressions.unavailableReason ?? 'OK'} |`,
         `| Clicks | ${m.clicks.available ? m.clicks.value : 'Unavailable'} | ${m.clicks.unavailableReason ?? 'OK'} |`,
         `| CTR | ${m.ctr.available ? `${m.ctr.value?.toFixed(2)}%` : 'Unavailable'} | ${m.ctr.unavailableReason ?? 'OK'} |`,
-        `| CPC | ${m.cpc.available ? `${m.cpc.value?.toFixed(2)}` : 'Unavailable'} | ${m.cpc.unavailableReason ?? 'OK'} |`,
+        `| CPC | ${m.cpc.available ? `${formatNumber(m.cpc.value ?? 0, 2)}` : 'Unavailable'} | ${m.cpc.unavailableReason ?? 'OK'} |`,
         `| Platform Conversions | ${m.platformConversions.available ? m.platformConversions.value : 'Unavailable'} | ${m.platformConversions.unavailableReason ?? 'OK'} |`,
-        `| CPA | ${m.cpa.available ? `${m.cpa.value?.toFixed(2)}` : 'Unavailable'} | ${m.cpa.unavailableReason ?? 'OK'} |`,
+        `| CPA | ${m.cpa.available ? `${formatNumber(m.cpa.value ?? 0, 2)}` : 'Unavailable'} | ${m.cpa.unavailableReason ?? 'OK'} |`,
         `| ROAS | ${m.roas.available ? `${m.roas.value?.toFixed(2)}x` : 'Unavailable'} | ${m.roas.unavailableReason ?? 'OK'} |`,
         `| Independent Conversions | ${m.independentConversions.available ? m.independentConversions.value : 'Unavailable'} | ${m.independentConversions.unavailableReason ?? 'OK'} |`,
         `| Conversion Discrepancy | ${m.discrepancyPct.available ? `${m.discrepancyPct.value?.toFixed(2)}%` : 'Unavailable'} | ${m.discrepancyReason ?? 'Eligible comparison'} |`,

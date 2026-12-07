@@ -53,3 +53,9 @@ function escapeCsvCell(value: CsvValue) {
 export function withUtf8Bom(csv: string) {
   return `\uFEFF${csv}`;
 }
+
+/** YYYY-MM-DD in the server's local time zone, the same day the app shows on screen. */
+export function toLocalIsoDate(value: Date) {
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}

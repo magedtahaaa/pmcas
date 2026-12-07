@@ -20,7 +20,11 @@ if (publicOrigin && !process.argv.includes('--demo') && !process.env.PMCAS_ADMIN
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required. Start PostgreSQL and apply the project migrations.');
 const demo = process.argv.includes('--demo');
-const db = await openWorkbenchDatabase(databaseUrl, demo);
+// Optional separate state namespace, e.g. for an isolated end-to-end test workspace on another port.
+const namespace = process.env.PMCAS_NAMESPACE?.trim() || undefined;
+if (namespace && !/^[a-z0-9][a-z0-9-]{2,39}$/.test(namespace)) throw new Error('PMCAS_NAMESPACE must be 3-40 lowercase letters, digits or dashes.');
+if (namespace && ['local-v1', 'demo-v1', 'demo-v2', 'demo-v3'].includes(namespace)) throw new Error('PMCAS_NAMESPACE must not reuse the built-in workspaces.');
+const db = await openWorkbenchDatabase(databaseUrl, demo, namespace);
 const app = express();
 app.disable('x-powered-by');
 if (process.env.PMCAS_TRUST_PROXY === 'true') app.set('trust proxy', 1);
@@ -52,14 +56,15 @@ app.use((req, res, next) => {
 // Consulting track (Next.js, basePath /consulting) runs inside this server: one origin, one sign-in.
 const production = process.argv.includes('--production');
 const repoRoot = path.resolve(root, '..');
-const createNextApp = createRequire(path.join(repoRoot, 'package.json'))('next') as (options: { dev: boolean; dir: string }) => {
+const createNextApp = createRequire(path.join(repoRoot, 'package.json'))('next') as (options: { dev: boolean; dir: string; hostname: string; port: number }) => {
   prepare: () => Promise<void>;
   getRequestHandler: () => (req: express.Request, res: express.Response) => Promise<void>;
 };
-const consultingApp = createNextApp({ dev: !production, dir: repoRoot });
+// Host and port let Next.js reach this server when it renders the page a server action redirects to.
+const consultingApp = createNextApp({ dev: !production, dir: repoRoot, hostname: bindHost === '0.0.0.0' ? '127.0.0.1' : bindHost, port });
 await consultingApp.prepare();
 const handleConsulting = consultingApp.getRequestHandler();
-const USER_HEADERS = ['x-pmcas-user-name', 'x-pmcas-user-email'];
+const USER_HEADERS = ['x-pmcas-user-name', 'x-pmcas-user-email', 'x-pmcas-client'];
 
 app.use(async (req, res, next) => {
   if (req.path !== '/consulting' && !req.path.startsWith('/consulting/')) return next();
@@ -83,6 +88,12 @@ app.use(async (req, res, next) => {
     }
     req.headers['x-pmcas-user-name'] = encodeURIComponent(user.name);
     req.headers['x-pmcas-user-email'] = encodeURIComponent(user.email);
+    // New consulting brand for a client: pass the client only when this user may see it.
+    const clientId = req.path === '/consulting/brands/new' && typeof req.query.client === 'string' ? req.query.client : '';
+    if (clientId) {
+      const client = await db.resolveClientForUser(req.headers.cookie, clientId).catch(() => null);
+      if (client) req.headers['x-pmcas-client'] = encodeURIComponent(JSON.stringify(client));
+    }
   }
   try {
     await handleConsulting(req, res);

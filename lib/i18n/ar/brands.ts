@@ -86,6 +86,10 @@ export const brandsAr: Record<string, string> = {
     "فيه شي منع ملف العلامة التجارية المحددة من التحميل.",
   "Back to brands": "رجوع للعلامات التجارية",
   "Performance data": "بيانات الأداء",
+  "This brand will be linked to the client {name} in client performance.":
+    "بتنربط هذي العلامة التجارية بالعميل {name} في أداء العميل.",
+  "This client already has a consulting brand. Open it from the client's consulting audit button.":
+    "هذا العميل عنده علامة تجارية مربوطة من قبل. افتحها من زر التدقيق الاستشاري للعميل.",
   "Profile unavailable": "الملف غير متاح",
   "Loading brand": "جاري تحميل العلامة التجارية",
   "Loading business context, metrics, and audit history.":

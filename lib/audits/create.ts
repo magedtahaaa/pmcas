@@ -12,7 +12,13 @@ export type CreateAuditResult =
       reason: "brand_not_found" | "active_template_missing";
     };
 
-export function getAuditTitleForDate(date: Date) {
+/** Default title of a new audit, in the consultant's interface language (stored as data, editable later). */
+export function getAuditTitleForDate(date: Date, locale: "en" | "ar" = "en") {
+  if (locale === "ar") {
+    const monthYear = new Intl.DateTimeFormat("ar-u-ca-gregory-nu-latn", { month: "long", year: "numeric" }).format(date);
+    return `تدقيق التحويل PMCAS – ${monthYear}`;
+  }
+
   const monthYear = new Intl.DateTimeFormat("en-US", {
     month: "long",
     year: "numeric",
@@ -21,7 +27,7 @@ export function getAuditTitleForDate(date: Date) {
   return `${monthYear} PMCAS Conversion Audit`;
 }
 
-export async function createAuditForBrand(brandId: string): Promise<CreateAuditResult> {
+export async function createAuditForBrand(brandId: string, locale: "en" | "ar" = "en"): Promise<CreateAuditResult> {
   const brand = await prisma.brand.findUnique({
     where: {
       id: brandId,
@@ -67,7 +73,7 @@ export async function createAuditForBrand(brandId: string): Promise<CreateAuditR
     data: {
       brandId: brand.id,
       templateId: activeTemplate.id,
-      title: getAuditTitleForDate(auditDate),
+      title: getAuditTitleForDate(auditDate, locale),
       auditDate,
       overallConfidence: "LOW",
     },

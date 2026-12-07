@@ -3,7 +3,7 @@ import { formatAuditEnum } from "@/lib/audits/format";
 import { calculateAuditScoreFromRecords } from "@/lib/scoring";
 import { decimalToNumber } from "@/lib/export/cell-values";
 import { splitActiveItems } from "@/lib/reports/active-items";
-import { buildCsv, type CsvDataset, type CsvRow } from "@/lib/export/csv";
+import { buildCsv, toLocalIsoDate, type CsvDataset, type CsvRow } from "@/lib/export/csv";
 import {
   AUDIT_CSV_EXPORT_DEFINITIONS,
   getAuditCsvExportDefinition,
@@ -454,7 +454,7 @@ export function buildExportFileName({
   extension: "csv" | "xlsx";
 }) {
   const auditSlug = slugify(auditTitle) || auditId;
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = toLocalIsoDate(new Date());
 
   return `pmcas-${exportSlug}-${auditSlug}-${dateStamp}.${extension}`;
 }
@@ -479,7 +479,7 @@ function formatNumber(value: number | null | undefined) {
 }
 
 function formatDate(value: Date) {
-  return value.toISOString().slice(0, 10);
+  return toLocalIsoDate(value);
 }
 
 function formatDateTime(value: Date) {

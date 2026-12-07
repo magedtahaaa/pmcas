@@ -4,7 +4,9 @@ import { translate } from './localize.ts';
 
 export interface ConsultingClientSummary {
   clientId: string;
-  dataChecks: { openFindings: number; highSeverity: number };
+  /** Client-portal sign-up status, when the client registered through the portal. */
+  portalStatus: 'pending' | 'approved' | 'suspended' | null;
+  dataChecks: { hasData: boolean; completedRuns: number; openFindings: number; highSeverity: number };
   brandId: string | null;
   brandName: string | null;
   latestAudit: {
@@ -71,7 +73,7 @@ export function ConsultingScore({ entry, showConfidence = false }: { entry: Cons
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <span className="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-100">
-        <bdi dir="ltr">{Math.round(audit.overallScore)} / 100</bdi>
+        <bdi dir="ltr">{Math.floor(audit.overallScore + 1e-9)} / 100</bdi>
       </span>
       <RiskPill risk={audit.overallRisk} />
       {showConfidence && audit.overallConfidence && CONFIDENCE_LABELS[audit.overallConfidence] ? (
@@ -84,7 +86,15 @@ export function ConsultingScore({ entry, showConfidence = false }: { entry: Cons
 /** Open data-check issues for a client: count plus high-severity count. */
 export function DataCheckStatus({ entry }: { entry: ConsultingClientSummary | undefined }) {
   if (!entry) return <span className="text-xs text-slate-400">—</span>;
-  const { openFindings, highSeverity } = entry.dataChecks;
+  const { hasData, completedRuns, openFindings, highSeverity } = entry.dataChecks;
+  // "No open issues" only means something once data was imported and checked at least once.
+  if (!hasData || (completedRuns === 0 && openFindings === 0)) {
+    return (
+      <span className="text-xs text-slate-500 dark:text-slate-400">
+        {translate(hasData ? 'Data received · not checked yet' : 'No data yet')}
+      </span>
+    );
+  }
   if (openFindings === 0) {
     return (
       <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900">

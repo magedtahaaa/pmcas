@@ -59,6 +59,14 @@ export function normalizeCriterionScore(score0To5: number) {
   return (score0To5 / CRITERION_SCORE_RANGE.max) * NORMALIZED_SCORE_RANGE.max;
 }
 
+/**
+ * Whole-number score for display. Rounds down so the shown number always sits in the same risk band
+ * as the exact score (39.76 shows as 39 with "Critical gap", never as 40).
+ */
+export function toDisplayScore(score: number) {
+  return Math.floor(score + 1e-9);
+}
+
 export function getRiskLevelFromScore(score: number): ScoringRiskLevel {
   if (score >= 80) {
     return "STRONG";
@@ -165,7 +173,11 @@ export function calculateAuditScoreSummary(sections: SectionScoreInput[]): Audit
   const overallScore = weightSum === 0 ? null : weightedScoreSum / weightSum;
   const highestRiskSections = [...sectionScores]
     .filter((section) => section.riskLevel)
-    .sort((a, b) => getRiskSortValue(a.riskLevel) - getRiskSortValue(b.riskLevel));
+    .sort(
+      (a, b) =>
+        getRiskSortValue(a.riskLevel) - getRiskSortValue(b.riskLevel) ||
+        (a.score ?? 0) - (b.score ?? 0),
+    );
 
   return {
     sectionScores,

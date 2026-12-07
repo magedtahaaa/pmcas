@@ -1,3 +1,4 @@
+import { toDisplayScore } from "@/lib/scoring";
 import type {
   ConfidenceLevel as BadgeConfidenceLevel,
   RiskLevel as BadgeRiskLevel,
@@ -21,7 +22,7 @@ export function formatScore(score: number | null | undefined) {
     return "Not scored";
   }
 
-  return `${Math.round(score)} / 100`;
+  return `${toDisplayScore(score)} / 100`;
 }
 
 export function toBadgeRiskLevel(risk: string | null | undefined): BadgeRiskLevel | null {

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { useFormStatus } from "react-dom";
 import { PlusCircle, X } from "lucide-react";
+
+import { useSubmitWithoutReset } from "@/lib/ui/use-submit-without-reset";
 
 import {
   createExperimentForAuditAction,
@@ -80,6 +81,8 @@ export function CreateFindingPanel({
     }
   }
 
+  const submit = useSubmitWithoutReset(formAction);
+
   return (
     <CreatePanel
       title="Add finding"
@@ -90,7 +93,7 @@ export function CreateFindingPanel({
       message={state.message}
       ok={state.ok}
     >
-      <form key={formKey} ref={formRef} action={formAction} className="space-y-4">
+      <form key={formKey} ref={formRef} onSubmit={submit.onSubmit} className="space-y-4">
         <FormField label="Section" htmlFor="finding-sectionKey" error={state.fieldErrors?.sectionKey}>
           <select
             id="finding-sectionKey"
@@ -174,7 +177,7 @@ export function CreateFindingPanel({
           </FormField>
         </div>
 
-        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save finding" />
+        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save finding" pending={submit.pending} />
       </form>
     </CreatePanel>
   );
@@ -212,6 +215,8 @@ export function CreateRecommendationPanel({
     }
   }
 
+  const submit = useSubmitWithoutReset(formAction);
+
   return (
     <CreatePanel
       title="Add recommendation"
@@ -224,7 +229,7 @@ export function CreateRecommendationPanel({
       disabled={!hasFindings}
       disabledMessage="Create at least one finding before adding recommendations."
     >
-      <form key={formKey} ref={formRef} action={formAction} className="space-y-4">
+      <form key={formKey} ref={formRef} onSubmit={submit.onSubmit} className="space-y-4">
         <FormField
           label="Related finding"
           htmlFor="recommendation-findingId"
@@ -318,7 +323,7 @@ export function CreateRecommendationPanel({
           </FormField>
         </div>
 
-        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save recommendation" />
+        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save recommendation" pending={submit.pending} />
       </form>
     </CreatePanel>
   );
@@ -356,6 +361,8 @@ export function CreateExperimentPanel({
     }
   }
 
+  const submit = useSubmitWithoutReset(formAction);
+
   return (
     <CreatePanel
       title="Add experiment"
@@ -368,7 +375,7 @@ export function CreateExperimentPanel({
       disabled={!hasRecommendations}
       disabledMessage="Create at least one recommendation before adding experiments."
     >
-      <form key={formKey} ref={formRef} action={formAction} className="space-y-4">
+      <form key={formKey} ref={formRef} onSubmit={submit.onSubmit} className="space-y-4">
         <FormField
           label="Related recommendation"
           htmlFor="experiment-recommendationId"
@@ -486,7 +493,7 @@ export function CreateExperimentPanel({
           </FormField>
         </div>
 
-        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save experiment" />
+        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save experiment" pending={submit.pending} />
       </form>
     </CreatePanel>
   );
@@ -567,9 +574,11 @@ function CreatePanel({
 function FormActions({
   onCancel,
   submitLabel,
+  pending,
 }: {
   onCancel: () => void;
   submitLabel: string;
+  pending: boolean;
 }) {
   const { t } = useI18n();
 
@@ -582,14 +591,13 @@ function FormActions({
         <Button type="button" variant="outline" onClick={onCancel}>
           {t("Cancel")}
         </Button>
-        <SubmitButton label={t(submitLabel)} />
+        <SubmitButton label={t(submitLabel)} pending={pending} />
       </div>
     </div>
   );
 }
 
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ label, pending }: { label: string; pending: boolean }) {
   const { t } = useI18n();
 
   return (

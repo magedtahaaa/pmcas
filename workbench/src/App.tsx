@@ -185,7 +185,9 @@ export default function App() {
     setUser(signedInUser);
     if (signedInUser.accountType === 'client') {
       setSessionNotice(null);
-      navigate('/portal');
+      // A client who opened a portal page before signing in returns to that page.
+      const requested = window.location.pathname;
+      navigate(/^\/portal\/(data|reports|plan)$/.test(requested) ? requested : '/portal');
       return;
     }
     const list = await loadWorkspaces();

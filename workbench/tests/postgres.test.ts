@@ -225,6 +225,21 @@ test('Portal: isolated registration, reviewed activation, published-only reports
     assert.match(portal.client.reference, /^CL-\d{4}-\d{4}$/);
     assert.equal(portal.reports.length, 0);
     assert.equal(portal.profile.status, 'pending');
+    // The consultant sees the request on the home table; the new client has no data yet.
+    const pending = (await current.db.consultingSummary(admin))?.find((entry) => entry.clientId === portal.client.id);
+    assert.equal(pending?.portalStatus, 'pending');
+    assert.equal(pending?.dataChecks.hasData, false);
+    // Self-registration is logged under the client, not the administrator.
+    const { rows: logRows } = await current.db.pool.query('SELECT state FROM "WorkbenchState" WHERE id=$1', [namespace]);
+    const created = logRows[0].state.data.activityLog.find((entry: { event: string; clientId: string }) =>
+      entry.event === 'client_created' && entry.clientId === portal.client.id);
+    assert.equal(created?.actorId, first.user.id);
+    assert.deepEqual(portal.accounts.map((account: { label: string }) => account.label).sort(),
+      ['Google Ads · Test Company', 'Store orders · Test Company']);
+    // The new-brand form may link only clients this user may see.
+    assert.equal((await current.db.resolveClientForUser(admin, portal.client.id))?.name, 'Test Company');
+    assert.equal(await current.db.resolveClientForUser(firstCookie, portal.client.id), null);
+    assert.equal(await current.db.resolveClientForUser(admin, 'client-unknown'), null);
     for (const path of ['/workspaces', '/clients/client-velox/overview', '/workspaces/ws-northstar/settings']) {
       assert.equal((await current.request(path, { cookie: firstCookie })).status, 403);
     }
@@ -246,6 +261,7 @@ test('Portal: isolated registration, reviewed activation, published-only reports
     const preview = await json(await current.request('/portal/imports/preview', { cookie: firstCookie, body: upload }), 200);
     assert.equal(preview.valid, true);
     await json(await current.request('/portal/imports/commit', { cookie: firstCookie, body: upload }), 201);
+    assert.equal((await current.db.consultingSummary(admin))?.find((entry) => entry.clientId === portal.client.id)?.dataChecks.hasData, true);
     const uploaded = await json(await current.request('/portal', { cookie: firstCookie }), 200);
     assert.equal(uploaded.uploads.length, 1);
     assert.equal((await json(await current.request('/portal', { cookie: secondCookie }), 200)).uploads.length, 0);
