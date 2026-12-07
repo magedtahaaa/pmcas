@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import pmcasIcon from "@/app/icon.png";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 const navigationGroups = [
@@ -54,6 +55,7 @@ export function Sidebar({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
@@ -67,12 +69,12 @@ export function Sidebar({
         <Link
           href="/dashboard"
           className={cn("flex min-w-0 items-center gap-3", isCollapsed && "md:justify-center")}
-          aria-label="PMCAS dashboard"
+          aria-label={t("PMCAS dashboard")}
         >
           <Image src={pmcasIcon} alt="" width={36} height={36} className="pmcas-brand-icon shrink-0" />
           <span className={cn("min-w-0", isCollapsed && "md:sr-only")}>
             <span className="block text-sm font-semibold">PMCAS</span>
-            <span className="block truncate text-xs text-sidebar-muted">Audit system</span>
+            <span className="block truncate text-xs text-sidebar-muted">{t("Audit system")}</span>
           </span>
         </Link>
       </div>
@@ -81,15 +83,15 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggle}
-          aria-label={isCollapsed ? "Expand sidebar navigation" : "Collapse sidebar navigation"}
+          aria-label={t(isCollapsed ? "Expand sidebar navigation" : "Collapse sidebar navigation")}
           className={cn(
             "flex w-full items-center gap-3 rounded-md border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text ",
             isCollapsed && "justify-center px-2",
           )}
         >
-          <ToggleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <ToggleIcon className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
           <span className={cn("truncate", isCollapsed && "md:sr-only")}>
-            {isCollapsed ? "Expand" : "Collapse"}
+            {t(isCollapsed ? "Expand" : "Collapse")}
           </span>
         </button>
       </div>
@@ -112,7 +114,7 @@ export function Sidebar({
                 isCollapsed && "md:sr-only",
               )}
             >
-              {group.label}
+              {t(group.label)}
             </p>
 
             <div className="contents md:block md:space-y-1">
@@ -124,8 +126,8 @@ export function Sidebar({
                   <Link
                     key={item.href}
                     href={item.href}
-                    title={isCollapsed ? item.name : undefined}
-                    aria-label={isCollapsed ? item.name : undefined}
+                    title={isCollapsed ? t(item.name) : undefined}
+                    aria-label={isCollapsed ? t(item.name) : undefined}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "pmcas-sidebar-item flex min-w-max items-center gap-3 px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text md:min-w-0",
@@ -133,7 +135,7 @@ export function Sidebar({
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className={cn("truncate", isCollapsed && "md:sr-only")}>{item.name}</span>
+                    <span className={cn("truncate", isCollapsed && "md:sr-only")}>{t(item.name)}</span>
                   </Link>
                 );
               })}

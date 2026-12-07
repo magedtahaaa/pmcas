@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export function WorkflowFilterBar({
@@ -32,9 +35,11 @@ export function WorkflowFilterSelect({
   children: ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
+
   return (
     <label className={cn("min-w-52 flex-1 basis-52 space-y-2", className)}>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="text-sm font-medium text-foreground">{t(label)}</span>
       <span className="relative block min-w-0">
         <select
           name={name}

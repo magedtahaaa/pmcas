@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { getVisualTone, type VisualTone } from "@/lib/ui/visual-system";
 
@@ -52,6 +53,7 @@ export function AuditWorkspaceGroup({
   tone?: VisualTone;
   marker?: string;
 }) {
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [dirtyResponseIds, setDirtyResponseIds] = useState<Set<string>>(() => new Set());
   const contentId = useId();
@@ -130,18 +132,18 @@ export function AuditWorkspaceGroup({
             </span>
           ) : null}
           <span className="min-w-0 space-y-1">
-            <span className="block break-words text-base font-semibold leading-6">{title}</span>
-            {summary ? <span className="block text-sm leading-6 text-muted-foreground">{summary}</span> : null}
+            <span className="block break-words text-base font-semibold leading-6">{t(title)}</span>
+            {summary ? <span className="block text-sm leading-6 text-muted-foreground">{t(summary)}</span> : null}
           </span>
         </button>
 
         <div className="flex shrink-0 flex-col gap-3 sm:items-end">
           <span className="flex flex-wrap gap-2 sm:justify-end">
-            {hasUnsavedResponses ? <HeaderPill tone="warning">Unsaved changes</HeaderPill> : null}
+            {hasUnsavedResponses ? <HeaderPill tone="warning">{t("Unsaved changes")}</HeaderPill> : null}
             {metadata.map((item) => (
-              <HeaderPill key={item}>{item}</HeaderPill>
+              <HeaderPill key={item}>{t(item)}</HeaderPill>
             ))}
-            <HeaderPill>{isOpen ? "Expanded" : "Collapsed"}</HeaderPill>
+            <HeaderPill>{isOpen ? t("Expanded") : t("Collapsed")}</HeaderPill>
           </span>
           {action ? <div className="w-full sm:w-auto">{action}</div> : null}
         </div>

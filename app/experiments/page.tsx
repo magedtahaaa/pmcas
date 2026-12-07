@@ -34,16 +34,19 @@ import { formatDate } from "@/lib/brands/format";
 import {
   experimentScoreOptions,
   experimentStatusOptions,
+  getExperimentOwnerLabel,
 } from "@/lib/experiments/constants";
 import {
   getExperimentsWorkflowData,
   parseExperimentFilters,
 } from "@/lib/experiments/queries";
+import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 
 export const dynamic = "force-dynamic";
 
-function formatCount(value: number) {
-  return new Intl.NumberFormat("en-US").format(value);
+function formatCount(value: number, intl: string) {
+  return new Intl.NumberFormat(intl).format(value);
 }
 
 export default async function ExperimentsPage({
@@ -51,6 +54,7 @@ export default async function ExperimentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale, intl } = await getI18n();
   const filters = parseExperimentFilters(await searchParams);
   const { experiments, counts, filterBrands, primaryMetrics } =
     await getExperimentsWorkflowData(filters);
@@ -58,32 +62,62 @@ export default async function ExperimentsPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Experiments"
-        description="Manage prioritized tests and operational actions tied to recommendations, audits, brands, and measurable learning."
+        title={t("Experiments")}
+        description={t(
+          "Manage prioritized tests and operational actions tied to recommendations, audits, brands, and measurable learning.",
+        )}
         tone="experiments"
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-7">
-        <ExperimentCounter icon={FlaskConical} label="Total" value={counts.total} />
-        <ExperimentCounter icon={Activity} label="Backlog" value={counts.backlog} />
-        <ExperimentCounter icon={ListChecks} label="Planned" value={counts.planned} />
-        <ExperimentCounter icon={PlayCircle} label="Running" value={counts.running} />
-        <ExperimentCounter icon={CheckCircle2} label="Completed" value={counts.completed} />
-        <ExperimentCounter icon={PauseCircle} label="Paused" value={counts.paused} />
-        <ExperimentCounter icon={XCircle} label="Rejected" value={counts.rejected} />
+        <ExperimentCounter
+          icon={FlaskConical}
+          label={t("Total")}
+          value={formatCount(counts.total, intl)}
+        />
+        <ExperimentCounter
+          icon={Activity}
+          label={t("Backlog")}
+          value={formatCount(counts.backlog, intl)}
+        />
+        <ExperimentCounter
+          icon={ListChecks}
+          label={t("Planned")}
+          value={formatCount(counts.planned, intl)}
+        />
+        <ExperimentCounter
+          icon={PlayCircle}
+          label={t("Running")}
+          value={formatCount(counts.running, intl)}
+        />
+        <ExperimentCounter
+          icon={CheckCircle2}
+          label={t("Completed")}
+          value={formatCount(counts.completed, intl)}
+        />
+        <ExperimentCounter
+          icon={PauseCircle}
+          label={t("Paused")}
+          value={formatCount(counts.paused, intl)}
+        />
+        <ExperimentCounter
+          icon={XCircle}
+          label={t("Rejected")}
+          value={formatCount(counts.rejected, intl)}
+        />
       </section>
 
       <Card className="border-slate-300/85 bg-slate-50/80">
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle>{t("Filters")}</CardTitle>
         </CardHeader>
         <CardContent>
           <WorkflowFilterBar action="/experiments">
             <WorkflowFilterSelect label="Status" name="status" value={filters.status}>
-              <option value="">All statuses</option>
+              <option value="">{t("All statuses")}</option>
               {experimentStatusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
@@ -92,23 +126,26 @@ export default async function ExperimentsPage({
               label="Impact"
               name="impact"
               value={filters.impact}
-              emptyLabel="All impact levels"
+              emptyLabel={t("All impact levels")}
+              t={t}
             />
             <ScoreFilterSelect
               label="Confidence"
               name="confidenceScore"
               value={filters.confidenceScore}
-              emptyLabel="All confidence levels"
+              emptyLabel={t("All confidence levels")}
+              t={t}
             />
             <ScoreFilterSelect
               label="Effort"
               name="effort"
               value={filters.effort}
-              emptyLabel="All effort levels"
+              emptyLabel={t("All effort levels")}
+              t={t}
             />
 
             <WorkflowFilterSelect label="Brand" name="brandId" value={filters.brandId}>
-              <option value="">All brands</option>
+              <option value="">{t("All brands")}</option>
               {filterBrands.map((brand) => (
                 <option key={brand.id} value={brand.id}>
                   {brand.name}
@@ -122,20 +159,20 @@ export default async function ExperimentsPage({
               value={filters.primaryMetric}
               className="basis-full md:basis-[28rem] md:flex-[2_1_28rem]"
             >
-              <option value="">All primary metrics</option>
+              <option value="">{t("All primary metrics")}</option>
               {primaryMetrics.map((metric) => (
                 <option key={metric} value={metric}>
-                  {metric}
+                  {t(metric)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterActions>
               <Button type="submit" className="min-w-24 flex-1">
-                Apply
+                {t("Apply")}
               </Button>
               <Button asChild variant="outline" className="min-w-24 flex-1">
-                <Link href="/experiments">Clear</Link>
+                <Link href="/experiments">{t("Clear")}</Link>
               </Button>
             </WorkflowFilterActions>
           </WorkflowFilterBar>
@@ -144,7 +181,7 @@ export default async function ExperimentsPage({
 
       <Card className="border-slate-300/85 bg-slate-50/80">
         <CardHeader>
-          <CardTitle>Experiments workflow</CardTitle>
+          <CardTitle>{t("Experiments workflow")}</CardTitle>
         </CardHeader>
         <CardContent>
           {experiments.length > 0 ? (
@@ -152,9 +189,9 @@ export default async function ExperimentsPage({
               {experiments.map((experiment) => (
                 <WorkflowItemCard
                   key={experiment.id}
-                  title={experiment.hypothesis}
+                  title={t(experiment.hypothesis)}
                   href={`/experiments/${experiment.id}`}
-                  description={experiment.problemObserved}
+                  description={t(experiment.problemObserved)}
                   tone="experiments"
                   badges={
                     <>
@@ -165,19 +202,21 @@ export default async function ExperimentsPage({
                         value={experiment.confidenceScore}
                       />
                       <ExperimentScoreBadge label="Effort" value={experiment.effort} />
-                      <Badge variant="outline">Priority: {experiment.priorityScore}</Badge>
+                      <Badge variant="outline">
+                        {t("Priority")}: <bdi dir="ltr">{experiment.priorityScore}</bdi>
+                      </Badge>
                     </>
                   }
                 >
                   <WorkflowMetaGrid>
                     <WorkflowMetaItem label="Funnel stage">
-                      {experiment.funnelStage}
+                      {t(experiment.funnelStage)}
                     </WorkflowMetaItem>
                     <WorkflowMetaItem label="Primary metric">
-                      {experiment.primaryMetric}
+                      {t(experiment.primaryMetric)}
                     </WorkflowMetaItem>
                     <WorkflowMetaItem label="Secondary metric">
-                      {experiment.secondaryMetric || "Not set"}
+                      {experiment.secondaryMetric ? t(experiment.secondaryMetric) : t("Not set")}
                     </WorkflowMetaItem>
                     <WorkflowMetaItem label="Recommendation">
                       {experiment.recommendation ? (
@@ -185,10 +224,10 @@ export default async function ExperimentsPage({
                           href={`/recommendations/${experiment.recommendation.id}`}
                           className="hover:text-primary"
                         >
-                          {experiment.recommendation.title}
+                          {t(experiment.recommendation.title)}
                         </Link>
                       ) : (
-                        "Not linked"
+                        t("Not linked")
                       )}
                     </WorkflowMetaItem>
                     <WorkflowMetaItem label="Brand">
@@ -201,28 +240,34 @@ export default async function ExperimentsPage({
                     </WorkflowMetaItem>
                     <WorkflowMetaItem label="Audit">
                       <Link href={`/audits/${experiment.audit.id}`} className="hover:text-primary">
-                        {experiment.audit.title}
+                        {t(experiment.audit.title)}
                       </Link>
                       <span className="block text-xs text-muted-foreground">
-                        {formatDate(experiment.audit.auditDate)}
+                        {formatDate(experiment.audit.auditDate, locale)}
                       </span>
                     </WorkflowMetaItem>
                     <WorkflowMetaItem label="Owner">
-                      {formatAuditEnum(experiment.owner)}
+                      {t(getExperimentOwnerLabel(experiment.owner) ?? formatAuditEnum(experiment.owner))}
                     </WorkflowMetaItem>
-                    <WorkflowMetaItem label="Section">{experiment.sectionName}</WorkflowMetaItem>
+                    <WorkflowMetaItem label="Section">{t(experiment.sectionName)}</WorkflowMetaItem>
                   </WorkflowMetaGrid>
                   <WorkflowSnippet label="Result / learning">
-                    {experiment.result || experiment.learning || "No result or learning captured yet."}
+                    {t(
+                      experiment.result ||
+                        experiment.learning ||
+                        "No result or learning captured yet.",
+                    )}
                   </WorkflowSnippet>
                 </WorkflowItemCard>
               ))}
             </WorkflowList>
           ) : (
             <EmptyState
-              title="No experiments match this view"
-              description="No experiments are available for the current filters. Use Clear in the filters card to reset the list."
-              actionLabel="Clear filters"
+              title={t("No experiments match this view")}
+              description={t(
+                "No experiments are available for the current filters. Use Clear in the filters card to reset the list.",
+              )}
+              actionLabel={t("Clear filters")}
               actionHref="/experiments"
               tone="experiments"
             />
@@ -240,7 +285,7 @@ function ExperimentCounter({
 }: {
   icon: LucideIcon;
   label: string;
-  value: number;
+  value: string;
 }) {
   return (
     <Card className="border-slate-300/85 bg-slate-50/80 transition-colors hover:border-slate-500/70">
@@ -250,7 +295,7 @@ function ExperimentCounter({
         </div>
         <div>
           <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="text-2xl font-semibold tracking-normal">{formatCount(value)}</p>
+          <p className="text-2xl font-semibold tracking-normal">{value}</p>
         </div>
       </CardContent>
     </Card>
@@ -262,18 +307,20 @@ function ScoreFilterSelect({
   name,
   value,
   emptyLabel,
+  t,
 }: {
   label: string;
   name: string;
   value?: number;
   emptyLabel: string;
+  t: Translate;
 }) {
   return (
     <WorkflowFilterSelect label={label} name={name} value={value ? String(value) : undefined}>
       <option value="">{emptyLabel}</option>
       {experimentScoreOptions.map((option) => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {t(option.label)}
         </option>
       ))}
     </WorkflowFilterSelect>

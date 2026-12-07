@@ -15,6 +15,7 @@ import {
 } from "@/components/workflow/workflow-list-card";
 import { formatAuditEnum } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
+import { getI18n } from "@/lib/i18n/server";
 
 export type ExperimentPreviewItem = {
   id: string;
@@ -34,7 +35,7 @@ export type ExperimentPreviewItem = {
   } | null;
 };
 
-export function ExperimentsPreview({
+export async function ExperimentsPreview({
   experiments,
   embedded = false,
   emptyAction,
@@ -43,6 +44,7 @@ export function ExperimentsPreview({
   embedded?: boolean;
   emptyAction?: ReactNode;
 }) {
+  const { t, locale } = await getI18n();
   const content = (
     <CardContent className={embedded ? "p-0" : undefined}>
       {experiments.length > 0 ? (
@@ -59,45 +61,53 @@ export function ExperimentsPreview({
                       href={`/experiments/${experiment.id}`}
                       className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                     >
-                      {experiment.proposedChange || experiment.hypothesis}
+                      {t(experiment.proposedChange || experiment.hypothesis)}
                     </Link>
                     <p className="line-clamp-2 break-words text-xs leading-5 text-muted-foreground">
-                      Recommendation: {experiment.recommendation?.title ?? "Not linked"}
+                      {t("Recommendation: {title}", {
+                        title: experiment.recommendation
+                          ? t(experiment.recommendation.title)
+                          : t("Not linked"),
+                      })}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline">Priority: {experiment.priorityScore}</Badge>
+                      <Badge variant="outline">
+                        {t("Priority")}: <bdi dir="ltr">{experiment.priorityScore}</bdi>
+                      </Badge>
                       <ExperimentStatusBadge status={experiment.status} />
                       <ExperimentScoreBadge label="Impact" value={experiment.impact} />
                       <ExperimentScoreBadge
                         label="Confidence"
                         value={experiment.confidenceScore}
                       />
-                      <Badge variant="neutral">Effort: {experiment.effort}/5</Badge>
+                      <Badge variant="neutral">
+                        {t("Effort")}: <bdi dir="ltr">{experiment.effort}/5</bdi>
+                      </Badge>
                     </div>
                   </div>
 
                   <WorkflowMetaGrid className="sm:grid-cols-2 xl:grid-cols-4">
-                    <WorkflowMetaItem label="Funnel stage">
-                      {experiment.funnelStage}
+                    <WorkflowMetaItem label={t("Funnel stage")}>
+                      {t(experiment.funnelStage)}
                     </WorkflowMetaItem>
-                    <WorkflowMetaItem label="Primary metric">
-                      {experiment.primaryMetric}
+                    <WorkflowMetaItem label={t("Primary metric")}>
+                      {t(experiment.primaryMetric)}
                     </WorkflowMetaItem>
-                    <WorkflowMetaItem label="Owner">
-                      {formatAuditEnum(experiment.owner)}
+                    <WorkflowMetaItem label={t("Owner")}>
+                      {t(formatAuditEnum(experiment.owner))}
                     </WorkflowMetaItem>
-                    <WorkflowMetaItem label="Deadline">
-                      {experiment.deadline ? formatDate(experiment.deadline) : "Not set"}
+                    <WorkflowMetaItem label={t("Deadline")}>
+                      {experiment.deadline ? formatDate(experiment.deadline, locale) : t("Not set")}
                     </WorkflowMetaItem>
                   </WorkflowMetaGrid>
 
-                  <WorkflowSnippet label="Hypothesis">{experiment.hypothesis}</WorkflowSnippet>
+                  <WorkflowSnippet label={t("Hypothesis")}>{t(experiment.hypothesis)}</WorkflowSnippet>
                 </div>
 
                 <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
                   <Link href={`/experiments/${experiment.id}`}>
-                    Open experiment
-                    <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                    {t("Open experiment")}
+                    <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
                 </Button>
               </div>
@@ -107,9 +117,9 @@ export function ExperimentsPreview({
       ) : (
         <div className="flex min-h-40 flex-col items-center justify-center rounded-md border border-dashed bg-muted/10 p-6 text-center">
           <FlaskConical className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium">No experiments yet</p>
+          <p className="text-sm font-medium">{t("No experiments yet")}</p>
           <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-            Experiments will appear after recommendations are prioritized for testing.
+            {t("Experiments will appear after recommendations are prioritized for testing.")}
           </p>
           {emptyAction ? <div className="mt-4">{emptyAction}</div> : null}
         </div>
@@ -124,9 +134,9 @@ export function ExperimentsPreview({
   return (
     <Card>
       <CardHeader className="gap-1">
-        <CardTitle>Experiments</CardTitle>
+        <CardTitle>{t("Experiments")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          Prioritized tests and operational actions linked to this audit.
+          {t("Prioritized tests and operational actions linked to this audit.")}
         </p>
       </CardHeader>
       {content}

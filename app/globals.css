@@ -215,6 +215,28 @@
     letter-spacing: -0.01em;
   }
 
+  /* Arabic: no negative tracking, a little more line height, no forced uppercase. */
+  [dir="rtl"] body {
+    line-height: 1.75;
+  }
+
+  [dir="rtl"] :where(h1, h2, h3, h4) {
+    letter-spacing: 0;
+    line-height: 1.45;
+  }
+
+  [dir="rtl"] .uppercase {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  input[type="email"],
+  input[type="url"],
+  input[type="number"],
+  input[type="date"] {
+    direction: ltr;
+  }
+
   ::selection {
     background: #f07a3255;
   }

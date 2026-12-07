@@ -18,6 +18,7 @@ import {
   type ExperimentStatusValue,
 } from "@/lib/experiments/constants";
 import { initialExperimentFormState } from "@/lib/experiments/validation";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { calculatePriorityScore, PRIORITY_FORMULA_LABEL } from "@/lib/prioritization";
 
@@ -42,6 +43,7 @@ export type ExperimentEditValues = {
 };
 
 export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditValues }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [values, setValues] = useState<ExperimentEditValues>(experiment);
   const updateAction = updateExperimentAction.bind(null, experiment.id);
@@ -67,7 +69,7 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
   return (
     <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle>Edit experiment</CardTitle>
+        <CardTitle>{t("Edit experiment")}</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-5">
@@ -207,7 +209,7 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
               >
                 {experimentOwnerOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -225,7 +227,7 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
               >
                 {experimentStatusOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -244,11 +246,13 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
 
           <div className="rounded-md border border-border/80 bg-muted/30 p-4">
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-              Priority score
+              {t("Priority score")}
             </p>
-            <p className="mt-1 text-lg font-semibold">{computedPriority}</p>
+            <p className="mt-1 text-lg font-semibold">
+              <bdi dir="ltr">{computedPriority}</bdi>
+            </p>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Calculated as {PRIORITY_FORMULA_LABEL}.
+              {t("Calculated as {formula}.", { formula: t(PRIORITY_FORMULA_LABEL) })}
             </p>
           </div>
 
@@ -296,16 +300,18 @@ export function ExperimentEditForm({ experiment }: { experiment: ExperimentEditV
                   state.ok ? "text-emerald-700" : "text-destructive",
                 )}
               >
-                {state.message}
+                {t(state.message)}
               </p>
             ) : (
               <p className="text-sm leading-6 text-muted-foreground">
-                Changes update the experiment record only. Findings and recommendations are unchanged.
+                {t(
+                  "Changes update the experiment record only. Findings and recommendations are unchanged.",
+                )}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={resetFormValues}>
-                Reset
+                {t("Reset")}
               </Button>
               <SubmitButton />
             </div>
@@ -329,6 +335,8 @@ function ScoreSelect({
   error?: string;
   onChange: (value: number) => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <FormField label={label} htmlFor={name} error={error}>
       <select
@@ -340,7 +348,7 @@ function ScoreSelect({
       >
         {experimentScoreOptions.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>
@@ -349,11 +357,12 @@ function ScoreSelect({
 }
 
 function SubmitButton() {
+  const { t } = useI18n();
   const { pending } = useFormStatus();
 
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Saving..." : "Save changes"}
+      {pending ? t("Saving...") : t("Save changes")}
     </Button>
   );
 }
@@ -369,11 +378,13 @@ function FormField({
   error?: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-2">
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <Label htmlFor={htmlFor}>{t(label)}</Label>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{t(error)}</p> : null}
     </div>
   );
 }

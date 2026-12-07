@@ -8,6 +8,7 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
@@ -26,6 +27,7 @@ import {
   type AuditResponseFormField,
   type AuditResponseFormState,
 } from "@/lib/audits/validation";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { ConfidenceBadge } from "@/components/layout/confidence-badge";
 import { RiskBadge } from "@/components/layout/risk-badge";
@@ -69,26 +71,29 @@ export type CriteriaResponseCardEvidence = {
 
 function SubmitButton({ isDirty }: { isDirty: boolean }) {
   const { pending } = useFormStatus();
+  const { t } = useI18n();
 
   return (
     <Button
       type="submit"
       size="sm"
       disabled={pending}
-      aria-label={isDirty ? "Save changed response" : "Save response"}
+      aria-label={isDirty ? t("Save changed response") : t("Save response")}
       className="w-full sm:w-auto"
     >
-      {pending ? "Saving..." : "Save response"}
+      {pending ? t("Saving...") : t("Save response")}
     </Button>
   );
 }
 
 function FieldError({ message }: { message?: string }) {
+  const { t } = useI18n();
+
   if (!message) {
     return null;
   }
 
-  return <p className="text-sm text-destructive">{message}</p>;
+  return <p className="text-sm text-destructive">{t(message)}</p>;
 }
 
 function getFieldError(state: AuditResponseFormState, field: AuditResponseFormField) {
@@ -106,6 +111,7 @@ export function CriteriaResponseCard({
   response: CriteriaResponseCardResponse | null;
   evidenceItems: CriteriaResponseCardEvidence[];
 }) {
+  const { t } = useI18n();
   const action = upsertAuditResponseAction.bind(null, auditId, criterion.id);
   const [state, formAction] = useActionState(action, initialAuditResponseFormState);
   const [isOpen, setIsOpen] = useState(false);
@@ -124,13 +130,15 @@ export function CriteriaResponseCard({
   const hasUnsavedChanges = isDirty || hasSaveError;
   const summaryText = useMemo(() => {
     if (!response) {
-      return "No response captured yet.";
+      return t("No response captured yet.");
     }
 
-    return `Raw score ${response.score0To5} / 5 · Normalized ${Math.round(
-      response.normalizedScore,
-    )} / 100 · ${formatAuditEnum(response.confidence)} confidence`;
-  }, [response]);
+    return t("Raw score {raw} / 5 · Normalized {normalized} / 100 · {confidence} confidence", {
+      raw: response.score0To5,
+      normalized: Math.round(response.normalizedScore),
+      confidence: t(formatAuditEnum(response.confidence)),
+    });
+  }, [response, t]);
 
   useEffect(() => {
     notifyAuditResponseUnsavedChange(criterion.id, hasUnsavedChanges);
@@ -226,41 +234,49 @@ export function CriteriaResponseCard({
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <CardTitle className="leading-6">{criterion.title}</CardTitle>
+                <CardTitle className="leading-6">{t(criterion.title)}</CardTitle>
                 <p className="text-sm leading-6 text-muted-foreground">{summaryText}</p>
               </div>
               <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
                 {response ? (
                   <>
-                    <Badge variant="success">Answered</Badge>
-                    {hasUnsavedChanges ? <Badge variant="warning">Unsaved changes</Badge> : null}
+                    <Badge variant="success">{t("Answered")}</Badge>
+                    {hasUnsavedChanges ? <Badge variant="warning">{t("Unsaved changes")}</Badge> : null}
                     <ScoreBadge score={response.normalizedScore} />
                     {risk ? <RiskBadge risk={risk} /> : null}
                     {confidence ? <ConfidenceBadge confidence={confidence} /> : null}
                   </>
                 ) : (
                   <>
-                    <Badge variant="neutral">Not answered</Badge>
-                    {hasUnsavedChanges ? <Badge variant="warning">Unsaved changes</Badge> : null}
+                    <Badge variant="neutral">{t("Not answered")}</Badge>
+                    {hasUnsavedChanges ? <Badge variant="warning">{t("Unsaved changes")}</Badge> : null}
                   </>
                 )}
               </div>
             </div>
             {criterion.description ? (
-              <p className="text-sm leading-6 text-muted-foreground">{criterion.description}</p>
+              <p className="text-sm leading-6 text-muted-foreground">{t(criterion.description)}</p>
             ) : null}
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 sm:ms-8">
           {criterion.evidenceRequired ? (
-            <Badge variant="warning">Evidence required</Badge>
+            <Badge variant="warning">{t("Evidence required")}</Badge>
           ) : (
-            <Badge variant="secondary">Evidence optional</Badge>
+            <Badge variant="secondary">{t("Evidence optional")}</Badge>
           )}
-          {hasEvidence ? <Badge variant="success">Evidence linked</Badge> : <Badge variant="neutral">No evidence</Badge>}
-          {hasAdvancedData ? <Badge variant="outline">Advanced data added</Badge> : null}
-          {criterion.ruleKey ? <Badge variant="outline">{criterion.ruleKey}</Badge> : null}
+          {hasEvidence ? (
+            <Badge variant="success">{t("Evidence linked")}</Badge>
+          ) : (
+            <Badge variant="neutral">{t("No evidence")}</Badge>
+          )}
+          {hasAdvancedData ? <Badge variant="outline">{t("Advanced data added")}</Badge> : null}
+          {criterion.ruleKey ? (
+            <Badge variant="outline">
+              <bdi dir="ltr">{criterion.ruleKey}</bdi>
+            </Badge>
+          ) : null}
         </div>
       </CardHeader>
 
@@ -287,13 +303,13 @@ export function CriteriaResponseCard({
                     : "border-red-500/60 bg-red-100 text-red-950",
                 )}
               >
-                {state.message}
+                {t(state.message)}
               </div>
             ) : null}
 
             <div className="grid gap-4 md:grid-cols-[160px_180px_minmax(0,1fr)]">
               <div className="space-y-2">
-                <Label htmlFor={`${criterion.id}-score`}>Score</Label>
+                <Label htmlFor={`${criterion.id}-score`}>{t("Score")}</Label>
                 <select
                   id={`${criterion.id}-score`}
                   name="score0To5"
@@ -302,11 +318,11 @@ export function CriteriaResponseCard({
                   aria-invalid={Boolean(getFieldError(state, "score0To5"))}
                 >
                   <option value="" disabled>
-                    Select
+                    {t("Select")}
                   </option>
                   {[0, 1, 2, 3, 4, 5].map((score) => (
                     <option key={score} value={score}>
-                      {score} - {getScoreLabel(score)}
+                      {score} - {t(getScoreLabel(score))}
                     </option>
                   ))}
                 </select>
@@ -314,7 +330,7 @@ export function CriteriaResponseCard({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`${criterion.id}-confidence`}>Confidence</Label>
+                <Label htmlFor={`${criterion.id}-confidence`}>{t("Confidence")}</Label>
                 <select
                   id={`${criterion.id}-confidence`}
                   name="confidence"
@@ -322,42 +338,45 @@ export function CriteriaResponseCard({
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pe-10 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-invalid={Boolean(getFieldError(state, "confidence"))}
                 >
-                  <option value="LOW">Low</option>
-                  <option value="MEDIUM">Medium</option>
-                  <option value="HIGH">High</option>
+                  <option value="LOW">{t("Low")}</option>
+                  <option value="MEDIUM">{t("Medium")}</option>
+                  <option value="HIGH">{t("High")}</option>
                 </select>
                 <FieldError message={getFieldError(state, "confidence")} />
               </div>
 
               <div className="space-y-2">
-                <Label>Current state</Label>
+                <Label>{t("Current state")}</Label>
                 <div className="rounded-md border border-border/80 bg-muted/30 p-3">
                   {response ? (
                     <dl className="grid gap-3 text-sm sm:grid-cols-3">
-                      <ReadOnlyState label="Raw score" value={`${response.score0To5} / 5`} />
                       <ReadOnlyState
-                        label="Normalized"
-                        value={`${Math.round(response.normalizedScore)} / 100`}
+                        label={t("Raw score")}
+                        value={<bdi dir="ltr">{`${response.score0To5} / 5`}</bdi>}
                       />
                       <ReadOnlyState
-                        label="Confidence"
-                        value={formatAuditEnum(response.confidence)}
+                        label={t("Normalized")}
+                        value={<bdi dir="ltr">{`${Math.round(response.normalizedScore)} / 100`}</bdi>}
+                      />
+                      <ReadOnlyState
+                        label={t("Confidence")}
+                        value={t(formatAuditEnum(response.confidence))}
                       />
                     </dl>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No response captured yet.</p>
+                    <p className="text-sm text-muted-foreground">{t("No response captured yet.")}</p>
                   )}
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`${criterion.id}-notes`}>Notes</Label>
+              <Label htmlFor={`${criterion.id}-notes`}>{t("Notes")}</Label>
               <Textarea
                 id={`${criterion.id}-notes`}
                 name="notes"
                 defaultValue={response?.notes ?? ""}
-                placeholder="Capture consultant observations, assumptions, metric context, and caveats."
+                placeholder={t("Capture consultant observations, assumptions, metric context, and caveats.")}
               />
             </div>
 
@@ -370,9 +389,9 @@ export function CriteriaResponseCard({
                   aria-expanded={isAdvancedOpen}
                   aria-controls={`${criterion.id}-advanced-response-data`}
                 >
-                  <span>Advanced response data</span>
+                  <span>{t("Advanced response data")}</span>
                   <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {hasAdvancedData ? "Advanced data added" : "Optional JSON"}
+                    {hasAdvancedData ? t("Advanced data added") : t("Optional JSON")}
                     <ChevronDown
                       className={cn("h-4 w-4 transition-transform", isAdvancedOpen && "rotate-180")}
                       aria-hidden="true"
@@ -390,6 +409,7 @@ export function CriteriaResponseCard({
                       name="responseData"
                       defaultValue={stringifyJson(response?.responseData)}
                       placeholder='{"metric":"value"}'
+                      dir="ltr"
                       className="font-mono text-xs"
                     />
                     <FieldError message={jsonError} />
@@ -407,27 +427,27 @@ export function CriteriaResponseCard({
               </div>
 
               <div className="space-y-2">
-                <Label>Evidence</Label>
+                <Label>{t("Evidence")}</Label>
                 {evidenceItems.length > 0 ? (
                   <div className="rounded-md border border-border/80 bg-background">
                     {evidenceItems.map((evidence) => (
                       <div key={evidence.id} className="border-b p-3 last:border-b-0">
                         <div className="space-y-1">
-                          <p className="break-words text-sm font-medium">{evidence.title}</p>
+                          <p className="break-words text-sm font-medium">{t(evidence.title)}</p>
                           {evidence.description ? (
                             <p className="line-clamp-2 break-words text-xs leading-5 text-muted-foreground">
-                              {evidence.description}
+                              {t(evidence.description)}
                             </p>
                           ) : null}
                           <p className="break-words text-xs text-muted-foreground">
                             {[
-                              evidence.source,
-                              evidence.metricName,
+                              evidence.source ? t(evidence.source) : null,
+                              evidence.metricName ? t(evidence.metricName) : null,
                               evidence.metricValue,
                               evidence.fileReference,
                             ]
                               .filter(Boolean)
-                              .join(" · ") || "Evidence item"}
+                              .join(" · ") || t("Evidence item")}
                           </p>
                           {evidence.url ? (
                             <Link
@@ -436,7 +456,7 @@ export function CriteriaResponseCard({
                               rel="noreferrer"
                               className="inline-flex items-center gap-1 break-all text-xs font-medium text-primary hover:underline"
                             >
-                              Open source
+                              {t("Open source")}
                               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </Link>
                           ) : null}
@@ -447,8 +467,8 @@ export function CriteriaResponseCard({
                 ) : (
                   <div className="flex min-h-24 items-center rounded-md border border-dashed bg-background p-3 text-sm text-muted-foreground">
                     {criterion.evidenceRequired
-                      ? "No linked evidence yet. Evidence is required for this criterion."
-                      : "No linked evidence yet."}
+                      ? t("No linked evidence yet. Evidence is required for this criterion.")
+                      : t("No linked evidence yet.")}
                   </div>
                 )}
               </div>
@@ -456,15 +476,15 @@ export function CriteriaResponseCard({
 
             {criterion.scoringGuidance ? (
               <p className="rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
-                {criterion.scoringGuidance}
+                {t(criterion.scoringGuidance)}
               </p>
             ) : null}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs leading-5 text-muted-foreground">
                 {hasUnsavedChanges
-                  ? "Unsaved changes are kept while this card is collapsed."
-                  : "Scores refresh after saving."}
+                  ? t("Unsaved changes are kept while this card is collapsed.")
+                  : t("Scores refresh after saving.")}
               </p>
               <SubmitButton isDirty={hasUnsavedChanges} />
             </div>
@@ -475,7 +495,7 @@ export function CriteriaResponseCard({
   );
 }
 
-function ReadOnlyState({ label, value }: { label: string; value: string }) {
+function ReadOnlyState({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-normal text-muted-foreground">

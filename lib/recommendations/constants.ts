@@ -72,3 +72,8 @@ export function getRecommendationPriorityRank(priority: string | null | undefine
       return 0;
   }
 }
+
+/** English display label for an owner value. Screens translate it at render with t(). */
+export function getRecommendationOwnerLabel(owner: string | null | undefined) {
+  return recommendationOwnerOptions.find((option) => option.value === owner)?.label ?? null;
+}

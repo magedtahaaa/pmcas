@@ -7,6 +7,7 @@ import { ScoreBadge } from "@/components/layout/score-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatAuditEnum, formatScore, toBadgeConfidenceLevel, toBadgeRiskLevel } from "@/lib/audits/format";
+import { getI18n } from "@/lib/i18n/server";
 import type { SectionScoreResult } from "@/lib/scoring";
 
 export type ReportSectionScoreItem = {
@@ -17,19 +18,21 @@ export type ReportSectionScoreItem = {
   score: SectionScoreResult | null;
 };
 
-export function SectionScoreSummary({
+export async function SectionScoreSummary({
   auditId,
   sections,
 }: {
   auditId: string;
   sections: ReportSectionScoreItem[];
 }) {
+  const { t } = await getI18n();
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Section score breakdown</CardTitle>
+        <CardTitle>{t("Section score breakdown")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          All 8 PMCAS sections with live score, risk, confidence, and criteria completion.
+          {t("All 8 PMCAS sections with live score, risk, confidence, and criteria completion.")}
         </p>
       </CardHeader>
       <CardContent>
@@ -49,14 +52,14 @@ export function SectionScoreSummary({
                       href={`/audits/${auditId}#section-${section.id}`}
                       className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                     >
-                      {section.name}
+                      {t(section.name)}
                     </Link>
                     <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                      {formatAuditEnum(section.sectionKey)}
+                      {t(formatAuditEnum(section.sectionKey))}
                     </p>
                     {section.description ? (
                       <p className="line-clamp-2 break-words text-sm leading-6 text-muted-foreground">
-                        {section.description}
+                        {t(section.description)}
                       </p>
                     ) : null}
                   </div>
@@ -64,25 +67,25 @@ export function SectionScoreSummary({
                     {section.score?.score !== null && section.score?.score !== undefined ? (
                       <ScoreBadge score={section.score.score} />
                     ) : (
-                      <Badge variant="neutral">{formatScore(null)}</Badge>
+                      <Badge variant="neutral">{t(formatScore(null))}</Badge>
                     )}
-                    {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">No risk</Badge>}
+                    {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">{t("No risk")}</Badge>}
                     {confidence ? (
                       <ConfidenceBadge confidence={confidence} />
                     ) : (
-                      <Badge variant="neutral">No confidence</Badge>
+                      <Badge variant="neutral">{t("No confidence")}</Badge>
                     )}
                   </div>
                 </div>
 
                 <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <Metric label="Criteria">
+                  <Metric label={t("Criteria")}>
                     {section.score?.totalCriteria ?? 0}
                   </Metric>
-                  <Metric label="Answered">
+                  <Metric label={t("Answered")}>
                     {section.score?.answeredCriteria ?? 0}
                   </Metric>
-                  <Metric label="Completion">
+                  <Metric label={t("Completion")}>
                     {section.score?.completionPercentage ?? 0}%
                   </Metric>
                 </dl>

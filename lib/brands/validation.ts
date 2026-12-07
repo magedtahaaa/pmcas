@@ -1,4 +1,8 @@
 import { isBusinessModel, type BusinessModelValue } from "@/lib/brands/constants";
+import { translate, type Translate } from "@/lib/i18n/translate";
+
+// Messages stay English in code; callers pass a locale-aware translator to localize them.
+const englishMessages: Translate = (text, vars) => translate("en", text, vars);
 
 export type BrandFormField =
   | "name"
@@ -54,6 +58,7 @@ function parseOptionalDecimal(
   field: BrandFormField,
   label: string,
   fieldErrors: BrandFormFieldErrors,
+  t: Translate,
 ) {
   if (!value) {
     return null;
@@ -63,19 +68,19 @@ function parseOptionalDecimal(
   const numericValue = Number(normalized);
 
   if (!Number.isFinite(numericValue)) {
-    fieldErrors[field] = `${label} must be a valid number.`;
+    fieldErrors[field] = t("{field} must be a valid number.", { field: t(label) });
     return null;
   }
 
   if (numericValue < 0) {
-    fieldErrors[field] = `${label} cannot be negative.`;
+    fieldErrors[field] = t("{field} cannot be negative.", { field: t(label) });
     return null;
   }
 
   return normalized;
 }
 
-function parseWebsite(value: string, fieldErrors: BrandFormFieldErrors) {
+function parseWebsite(value: string, fieldErrors: BrandFormFieldErrors, t: Translate) {
   if (!value) {
     return null;
   }
@@ -86,13 +91,13 @@ function parseWebsite(value: string, fieldErrors: BrandFormFieldErrors) {
     const url = new URL(withProtocol);
 
     if (url.protocol !== "http:" && url.protocol !== "https:") {
-      fieldErrors.website = "Website must use http or https.";
+      fieldErrors.website = t("Website must use http or https.");
       return null;
     }
 
     return url.toString();
   } catch {
-    fieldErrors.website = "Enter a valid website URL.";
+    fieldErrors.website = t("Enter a valid website URL.");
     return null;
   }
 }
@@ -104,7 +109,10 @@ function parseMainChannels(value: string) {
     .filter(Boolean);
 }
 
-export function parseBrandFormData(formData: FormData):
+export function parseBrandFormData(
+  formData: FormData,
+  t: Translate = englishMessages,
+):
   | { success: true; data: ParsedBrandFormData }
   | { success: false; state: BrandFormState } {
   const fieldErrors: BrandFormFieldErrors = {};
@@ -122,31 +130,34 @@ export function parseBrandFormData(formData: FormData):
   const notes = getString(formData, "notes");
 
   if (!name) {
-    fieldErrors.name = "Brand name is required.";
+    fieldErrors.name = t("{field} is required.", { field: t("Brand name") });
   }
 
   if (!businessModel || !isBusinessModel(businessModel)) {
-    fieldErrors.businessModel = "Business model is required.";
+    fieldErrors.businessModel = t("{field} is required.", { field: t("Business model") });
   }
 
-  const parsedWebsite = parseWebsite(website, fieldErrors);
+  const parsedWebsite = parseWebsite(website, fieldErrors, t);
   const parsedMonthlyAdSpend = parseOptionalDecimal(
     monthlyAdSpend,
     "monthlyAdSpend",
     "Monthly ad spend",
     fieldErrors,
+    t,
   );
   const parsedMonthlyRevenue = parseOptionalDecimal(
     monthlyRevenue,
     "monthlyRevenue",
     "Monthly revenue",
     fieldErrors,
+    t,
   );
   const parsedAverageOrderValue = parseOptionalDecimal(
     averageOrderValue,
     "averageOrderValue",
     "Average order value",
     fieldErrors,
+    t,
   );
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -154,7 +165,7 @@ export function parseBrandFormData(formData: FormData):
       success: false,
       state: {
         ok: false,
-        message: "Please fix the highlighted fields.",
+        message: t("Please fix the highlighted fields."),
         fieldErrors,
       },
     };

@@ -13,6 +13,7 @@ import {
   WorkflowSnippet,
 } from "@/components/workflow/workflow-list-card";
 import { formatAuditEnum, toBadgeConfidenceLevel, toWorkflowStatus } from "@/lib/audits/format";
+import { getI18n } from "@/lib/i18n/server";
 
 export type PriorityFindingItem = {
   id: string;
@@ -25,14 +26,15 @@ export type PriorityFindingItem = {
   evidence: string;
 };
 
-export function PriorityFindingsPreview({ findings }: { findings: PriorityFindingItem[] }) {
+export async function PriorityFindingsPreview({ findings }: { findings: PriorityFindingItem[] }) {
+  const { t } = await getI18n();
+
   return (
     <Card className="border-s-4 border-s-copper-600 border-copper-300/85 bg-copper-50/80">
       <CardHeader>
-        <CardTitle>Critical / high findings</CardTitle>
+        <CardTitle>{t("Critical / high findings")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          The most important findings by severity. If no critical or high findings exist, medium
-          findings are shown first.
+          {t("The most important findings by severity. If no critical or high findings exist, medium findings are shown first.")}
         </p>
       </CardHeader>
       <CardContent>
@@ -54,7 +56,7 @@ export function PriorityFindingsPreview({ findings }: { findings: PriorityFindin
                           href={`/findings/${finding.id}`}
                           className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                         >
-                          {finding.title}
+                          {t(finding.title)}
                         </Link>
                         <div className="flex flex-wrap gap-2">
                           <FindingSeverityBadge severity={finding.severity} />
@@ -64,29 +66,29 @@ export function PriorityFindingsPreview({ findings }: { findings: PriorityFindin
                       </div>
 
                       <WorkflowMetaGrid className="sm:grid-cols-2 xl:grid-cols-3">
-                        <WorkflowMetaItem label="Section">
-                          {formatAuditEnum(finding.sectionKey)}
+                        <WorkflowMetaItem label={t("Section")}>
+                          {t(formatAuditEnum(finding.sectionKey))}
                         </WorkflowMetaItem>
-                        <WorkflowMetaItem label="Severity">
+                        <WorkflowMetaItem label={t("Severity")}>
                           <FindingSeverityBadge severity={finding.severity} />
                         </WorkflowMetaItem>
-                        <WorkflowMetaItem label="Status">
-                          {status ? <StatusBadge status={status} /> : "Not set"}
+                        <WorkflowMetaItem label={t("Status")}>
+                          {status ? <StatusBadge status={status} /> : t("Not set")}
                         </WorkflowMetaItem>
                       </WorkflowMetaGrid>
 
-                      <WorkflowSnippet label="Business impact">
-                        {finding.businessImpact}
+                      <WorkflowSnippet label={t("Business impact")}>
+                        {t(finding.businessImpact)}
                       </WorkflowSnippet>
-                      <WorkflowSnippet label="Evidence">
-                        {finding.evidence}
+                      <WorkflowSnippet label={t("Evidence")}>
+                        {t(finding.evidence)}
                       </WorkflowSnippet>
                     </div>
 
                     <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
                       <Link href={`/findings/${finding.id}`}>
-                        Open finding
-                        <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                        {t("Open finding")}
+                        <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                       </Link>
                     </Button>
                   </div>
@@ -96,8 +98,8 @@ export function PriorityFindingsPreview({ findings }: { findings: PriorityFindin
           </WorkflowList>
         ) : (
           <EmptyReportState
-            title="No findings recorded yet"
-            description="Findings will appear here after audit criteria and evidence are captured."
+            title={t("No findings recorded yet")}
+            description={t("Findings will appear here after audit criteria and evidence are captured.")}
           />
         )}
       </CardContent>

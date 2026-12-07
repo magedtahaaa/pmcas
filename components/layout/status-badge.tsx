@@ -1,4 +1,7 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n/client";
 
 const statusConfig = {
   draft: { label: "Draft", variant: "neutral" },
@@ -11,7 +14,8 @@ const statusConfig = {
 } as const;
 
 export function StatusBadge({ status }: { status: keyof typeof statusConfig }) {
+  const { t } = useI18n();
   const config = statusConfig[status];
 
-  return <Badge variant={config.variant}>{config.label}</Badge>;
+  return <Badge variant={config.variant}>{t(config.label)}</Badge>;
 }

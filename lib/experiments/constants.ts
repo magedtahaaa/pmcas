@@ -44,3 +44,8 @@ export function isExperimentOwner(value: string): value is ExperimentOwnerValue 
 export function isExperimentScore(value: number): value is 1 | 2 | 3 | 4 | 5 {
   return Number.isInteger(value) && value >= 1 && value <= 5;
 }
+
+/** English display label for an owner value. Screens translate it at render with t(). */
+export function getExperimentOwnerLabel(owner: string | null | undefined) {
+  return experimentOwnerOptions.find((option) => option.value === owner)?.label ?? null;
+}

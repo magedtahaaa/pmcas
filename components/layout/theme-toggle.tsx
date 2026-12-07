@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/client";
+
 const THEME_STORAGE_KEY = "pmcas-theme-v2";
 
 export function ThemeToggle() {
+  const { t } = useI18n();
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
@@ -28,7 +31,7 @@ export function ThemeToggle() {
   }
 
   const Icon = isDark ? Sun : Moon;
-  const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+  const label = t(isDark ? "Switch to light mode" : "Switch to dark mode");
 
   return (
     <button

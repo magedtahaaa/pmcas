@@ -16,6 +16,7 @@ import {
   type IntakeRequirement,
   type PMCASDestination,
 } from "@/lib/audits/data-intake";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 const categoryNavLabels: Record<string, string> = {
@@ -29,6 +30,7 @@ const categoryNavLabels: Record<string, string> = {
 };
 
 export function DataIntakeChecklist({ groups }: { groups: DataIntakeChecklistGroup[] }) {
+  const { t } = useI18n();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(groups.map((group) => [group.title, group.title === "Business Context"])),
   );
@@ -39,19 +41,19 @@ export function DataIntakeChecklist({ groups }: { groups: DataIntakeChecklistGro
         <CardContent className="p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-teal-950">Checklist categories</p>
+              <p className="text-sm font-semibold text-teal-950">{t("Checklist categories")}</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Business context opens first. Other categories stay collapsed until needed.
+                {t("Business context opens first. Other categories stay collapsed until needed.")}
               </p>
             </div>
-            <nav aria-label="Data intake categories" className="flex flex-wrap gap-2">
+            <nav aria-label={t("Data intake categories")} className="flex flex-wrap gap-2">
               {groups.map((group) => (
                 <a
                   key={group.title}
                   href={`#${getCategoryAnchor(group.title)}`}
                   className="rounded-md border border-teal-300 bg-background px-3 py-2 text-sm font-medium text-teal-950 transition-colors hover:border-teal-500 hover:bg-teal-100"
                 >
-                  {categoryNavLabels[group.title] ?? group.title}
+                  {t(categoryNavLabels[group.title] ?? group.title)}
                 </a>
               ))}
             </nav>
@@ -87,6 +89,7 @@ function DataIntakeChecklistGroup({
   isOpen: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useI18n();
   const contentId = useId();
   const stats = getDataIntakeGroupStats(group);
 
@@ -113,24 +116,28 @@ function DataIntakeChecklistGroup({
             />
             <span className="min-w-0 space-y-1">
               <span className="block break-words text-base font-semibold leading-6 tracking-normal text-foreground">
-                {group.title}
+                {t(group.title)}
               </span>
               <span className="block text-sm leading-6 text-muted-foreground">
-                {group.description}
+                {t(group.description)}
               </span>
             </span>
           </span>
           <span className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-            <HeaderBadge>{stats.totalItems} items</HeaderBadge>
-            <HeaderBadge>{stats.requiredItems} required</HeaderBadge>
+            <HeaderBadge>{t("{count} items", { count: stats.totalItems })}</HeaderBadge>
+            <HeaderBadge>{t("{count} required", { count: stats.requiredItems })}</HeaderBadge>
             {stats.criticalItems > 0 ? (
-              <HeaderBadge tone="danger">{stats.criticalItems} critical</HeaderBadge>
+              <HeaderBadge tone="danger">
+                {t("{count} critical", { count: stats.criticalItems })}
+              </HeaderBadge>
             ) : null}
-            <HeaderBadge tone="success">{stats.mappedItems} mapped</HeaderBadge>
+            <HeaderBadge tone="success">
+              {t("{count} mapped", { count: stats.mappedItems })}
+            </HeaderBadge>
             {stats.mappingGaps > 0 ? (
-              <HeaderBadge tone="danger">{stats.mappingGaps} gaps</HeaderBadge>
+              <HeaderBadge tone="danger">{t("{count} gaps", { count: stats.mappingGaps })}</HeaderBadge>
             ) : null}
-            <HeaderBadge>{isOpen ? "Expanded" : "Collapsed"}</HeaderBadge>
+            <HeaderBadge>{isOpen ? t("Expanded") : t("Collapsed")}</HeaderBadge>
           </span>
         </button>
       </CardHeader>
@@ -146,6 +153,7 @@ function DataIntakeChecklistGroup({
 }
 
 function ChecklistItemCard({ item }: { item: DataIntakeChecklistItem }) {
+  const { t } = useI18n();
   const mappingStatus = getItemMappingStatus(item);
   const destinations = getItemDestinations(item);
 
@@ -154,9 +162,9 @@ function ChecklistItemCard({ item }: { item: DataIntakeChecklistItem }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h3 className="break-words text-sm font-semibold leading-6 text-foreground">
-            {item.title}
+            {t(item.title)}
           </h3>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.description}</p>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{t(item.description)}</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
           <RequirementBadge requirement={item.requirement} />
@@ -166,12 +174,12 @@ function ChecklistItemCard({ item }: { item: DataIntakeChecklistItem }) {
 
       <div className="flex flex-wrap gap-2">
         <MappingStatusBadge status={mappingStatus} />
-        <Badge variant="outline">{item.pmcasSection}</Badge>
+        <Badge variant="outline">{t(item.pmcasSection)}</Badge>
       </div>
 
       <div className="space-y-2 rounded-md border border-slate-300 bg-background/90 p-3">
         <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-          PMCAS destinations
+          {t("PMCAS destinations")}
         </p>
         {destinations.length > 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -180,7 +188,7 @@ function ChecklistItemCard({ item }: { item: DataIntakeChecklistItem }) {
             ))}
           </div>
         ) : (
-          <Badge variant="danger">Mapping Gap</Badge>
+          <Badge variant="danger">{t("Mapping Gap")}</Badge>
         )}
       </div>
 
@@ -191,14 +199,14 @@ function ChecklistItemCard({ item }: { item: DataIntakeChecklistItem }) {
               className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
               aria-hidden="true"
             />
-            View source and usage details
+            {t("View source and usage details")}
           </span>
         </summary>
         <div className="grid gap-3 border-t border-slate-300 p-3 text-sm leading-6 md:grid-cols-2">
-          <Detail label="Source" value={item.source} />
-          <Detail label="Access needed" value={item.accessNeeded} />
-          <Detail label="Current PMCAS note" value={item.pmcasDestination} />
-          <Detail label="Suggested use" value={item.suggestedUse} />
+          <Detail label={t("Source")} value={t(item.source)} />
+          <Detail label={t("Access needed")} value={t(item.accessNeeded)} />
+          <Detail label={t("Current PMCAS note")} value={t(item.pmcasDestination)} />
+          <Detail label={t("Suggested use")} value={t(item.suggestedUse)} />
         </div>
       </details>
     </article>
@@ -236,51 +244,60 @@ function HeaderBadge({
 }
 
 function RequirementBadge({ requirement }: { requirement: IntakeRequirement }) {
+  const { t } = useI18n();
+
   return (
     <Badge variant={requirement === "Required" ? "warning" : "neutral"}>
-      {requirement}
+      {t(requirement)}
     </Badge>
   );
 }
 
 function PriorityBadge({ priority }: { priority: IntakePriority }) {
+  const { t } = useI18n();
+
   if (priority === "Critical") {
-    return <Badge variant="danger">Critical</Badge>;
+    return <Badge variant="danger">{t("Critical")}</Badge>;
   }
 
   if (priority === "High") {
-    return <Badge variant="warning">High</Badge>;
+    return <Badge variant="warning">{t("High")}</Badge>;
   }
 
-  return <Badge variant="outline">Medium</Badge>;
+  return <Badge variant="outline">{t("Medium")}</Badge>;
 }
 
 function MappingStatusBadge({ status }: { status: IntakeMappingStatus }) {
+  const { t } = useI18n();
+
   if (status === "Mapped") {
-    return <Badge variant="success">Mapped</Badge>;
+    return <Badge variant="success">{t("Mapped")}</Badge>;
   }
 
   if (status === "Mapping Gap") {
-    return <Badge variant="danger">Mapping Gap</Badge>;
+    return <Badge variant="danger">{t("Mapping Gap")}</Badge>;
   }
 
-  return <Badge variant="neutral">Starter Item</Badge>;
+  return <Badge variant="neutral">{t("Starter Item")}</Badge>;
 }
 
 function DestinationBadge({ destination }: { destination: PMCASDestination }) {
+  const { t } = useI18n();
+  const label = t(destination);
+
   if (destination === "Finding Evidence") {
-    return <Badge variant="warning">{destination}</Badge>;
+    return <Badge variant="warning">{label}</Badge>;
   }
 
   if (destination === "Recommendation Input" || destination === "Experiment Input") {
-    return <Badge variant="success">{destination}</Badge>;
+    return <Badge variant="success">{label}</Badge>;
   }
 
   if (destination === "Delivery Notes" || destination === "Export Reference") {
-    return <Badge variant="outline">{destination}</Badge>;
+    return <Badge variant="outline">{label}</Badge>;
   }
 
-  return <Badge variant="neutral">{destination}</Badge>;
+  return <Badge variant="neutral">{label}</Badge>;
 }
 
 function getCategoryAnchor(title: string) {

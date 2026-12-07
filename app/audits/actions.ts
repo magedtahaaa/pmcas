@@ -16,6 +16,8 @@ import {
 } from "@/lib/audits/manual-workflow-validation";
 import { parseAuditResponseFormData, type AuditResponseFormState } from "@/lib/audits/validation";
 import { prisma } from "@/lib/db/prisma";
+import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 import { syncAuditScore } from "@/lib/audits/score-sync";
 import { getRiskLevelFromScore, normalizeCriterionScore } from "@/lib/scoring";
 
@@ -27,6 +29,24 @@ function getAuditResponseActionErrorMessage(error: unknown) {
   console.error(error);
 
   return "Unable to save this response right now. Please review the fields and try again.";
+}
+
+type TranslatableFormState = {
+  message?: string;
+  fieldErrors?: Partial<Record<string, string>>;
+};
+
+/** Validation helpers in lib/audits return English messages; translate them for the active locale. */
+function translateFormState<State extends TranslatableFormState>(state: State, t: Translate): State {
+  return {
+    ...state,
+    message: state.message ? t(state.message) : state.message,
+    fieldErrors: state.fieldErrors
+      ? (Object.fromEntries(
+          Object.entries(state.fieldErrors).map(([field, error]) => [field, error ? t(error) : error]),
+        ) as State["fieldErrors"])
+      : state.fieldErrors,
+  };
 }
 
 function getCreateAuditMessage(reason: "brand_not_found" | "active_template_missing") {
@@ -72,6 +92,7 @@ export async function createAuditForBrandAction(
   previousState: CreateAuditFormState,
   formData: FormData,
 ): Promise<CreateAuditFormState> {
+  const { t } = await getI18n();
   void previousState;
   void formData;
 
@@ -83,7 +104,7 @@ export async function createAuditForBrandAction(
     if (!result.success) {
       return {
         ok: false,
-        message: getCreateAuditMessage(result.reason),
+        message: t(getCreateAuditMessage(result.reason)),
       };
     }
 
@@ -93,7 +114,7 @@ export async function createAuditForBrandAction(
 
     return {
       ok: false,
-      message: "Unable to create a new audit right now. Please try again.",
+      message: t("Unable to create a new audit right now. Please try again."),
     };
   }
 
@@ -108,10 +129,11 @@ export async function upsertAuditResponseAction(
   _previousState: AuditResponseFormState,
   formData: FormData,
 ): Promise<AuditResponseFormState> {
+  const { t } = await getI18n();
   const parsed = parseAuditResponseFormData(formData);
 
   if (!parsed.success) {
-    return parsed.state;
+    return translateFormState(parsed.state, t);
   }
 
   try {
@@ -127,7 +149,7 @@ export async function upsertAuditResponseAction(
     if (!audit) {
       return {
         ok: false,
-        message: "Audit not found. It may have been removed.",
+        message: t("Audit not found. It may have been removed."),
       };
     }
 
@@ -146,7 +168,7 @@ export async function upsertAuditResponseAction(
     if (!criteria) {
       return {
         ok: false,
-        message: "This criterion does not belong to the selected audit template.",
+        message: t("This criterion does not belong to the selected audit template."),
       };
     }
 
@@ -190,7 +212,7 @@ export async function upsertAuditResponseAction(
   } catch (error) {
     return {
       ok: false,
-      message: getAuditResponseActionErrorMessage(error),
+      message: t(getAuditResponseActionErrorMessage(error)),
     };
   }
 
@@ -202,7 +224,7 @@ export async function upsertAuditResponseAction(
 
   return {
     ok: true,
-    message: "Response saved.",
+    message: t("Response saved."),
   };
 }
 
@@ -211,10 +233,11 @@ export async function createFindingForAuditAction(
   _previousState: CreateFindingFormState,
   formData: FormData,
 ): Promise<CreateFindingFormState> {
+  const { t } = await getI18n();
   const parsed = parseCreateFindingFormData(formData);
 
   if (!parsed.success) {
-    return parsed.state;
+    return translateFormState(parsed.state, t);
   }
 
   try {
@@ -239,7 +262,7 @@ export async function createFindingForAuditAction(
     if (!audit) {
       return {
         ok: false,
-        message: "Audit not found. It may have been removed.",
+        message: t("Audit not found. It may have been removed."),
       };
     }
 
@@ -250,9 +273,9 @@ export async function createFindingForAuditAction(
     if (!sectionBelongsToAudit) {
       return {
         ok: false,
-        message: "Select a section from this audit template.",
+        message: t("Select a section from this audit template."),
         fieldErrors: {
-          sectionKey: "This section does not belong to the selected audit.",
+          sectionKey: t("This section does not belong to the selected audit."),
         },
       };
     }
@@ -286,13 +309,13 @@ export async function createFindingForAuditAction(
   } catch (error) {
     return {
       ok: false,
-      message: getManualWorkflowActionErrorMessage(error),
+      message: t(getManualWorkflowActionErrorMessage(error)),
     };
   }
 
   return {
     ok: true,
-    message: "Finding created successfully.",
+    message: t("Finding created successfully."),
   };
 }
 
@@ -301,10 +324,11 @@ export async function createRecommendationForAuditAction(
   _previousState: CreateRecommendationFormState,
   formData: FormData,
 ): Promise<CreateRecommendationFormState> {
+  const { t } = await getI18n();
   const parsed = parseCreateRecommendationFormData(formData);
 
   if (!parsed.success) {
-    return parsed.state;
+    return translateFormState(parsed.state, t);
   }
 
   try {
@@ -320,7 +344,7 @@ export async function createRecommendationForAuditAction(
     if (!audit) {
       return {
         ok: false,
-        message: "Audit not found. It may have been removed.",
+        message: t("Audit not found. It may have been removed."),
       };
     }
 
@@ -337,9 +361,9 @@ export async function createRecommendationForAuditAction(
     if (!finding) {
       return {
         ok: false,
-        message: "Select a finding from this audit.",
+        message: t("Select a finding from this audit."),
         fieldErrors: {
-          findingId: "This finding does not belong to the selected audit.",
+          findingId: t("This finding does not belong to the selected audit."),
         },
       };
     }
@@ -372,13 +396,13 @@ export async function createRecommendationForAuditAction(
   } catch (error) {
     return {
       ok: false,
-      message: getManualWorkflowActionErrorMessage(error),
+      message: t(getManualWorkflowActionErrorMessage(error)),
     };
   }
 
   return {
     ok: true,
-    message: "Recommendation created successfully.",
+    message: t("Recommendation created successfully."),
   };
 }
 
@@ -387,10 +411,11 @@ export async function createExperimentForAuditAction(
   _previousState: CreateExperimentFormState,
   formData: FormData,
 ): Promise<CreateExperimentFormState> {
+  const { t } = await getI18n();
   const parsed = parseCreateExperimentFormData(formData);
 
   if (!parsed.success) {
-    return parsed.state;
+    return translateFormState(parsed.state, t);
   }
 
   try {
@@ -406,7 +431,7 @@ export async function createExperimentForAuditAction(
     if (!audit) {
       return {
         ok: false,
-        message: "Audit not found. It may have been removed.",
+        message: t("Audit not found. It may have been removed."),
       };
     }
 
@@ -424,9 +449,9 @@ export async function createExperimentForAuditAction(
     if (!recommendation) {
       return {
         ok: false,
-        message: "Select a recommendation from this audit.",
+        message: t("Select a recommendation from this audit."),
         fieldErrors: {
-          recommendationId: "This recommendation does not belong to the selected audit.",
+          recommendationId: t("This recommendation does not belong to the selected audit."),
         },
       };
     }
@@ -468,12 +493,12 @@ export async function createExperimentForAuditAction(
   } catch (error) {
     return {
       ok: false,
-      message: getManualWorkflowActionErrorMessage(error),
+      message: t(getManualWorkflowActionErrorMessage(error)),
     };
   }
 
   return {
     ok: true,
-    message: "Experiment created successfully.",
+    message: t("Experiment created successfully."),
   };
 }

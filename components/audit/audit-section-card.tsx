@@ -5,6 +5,8 @@ import {
   toBadgeRiskLevel,
   toWorkflowStatus,
 } from "@/lib/audits/format";
+import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 import type { SectionScoreResult } from "@/lib/scoring";
 import Link from "next/link";
 import { ConfidenceBadge } from "@/components/layout/confidence-badge";
@@ -36,7 +38,7 @@ export type AuditSectionWorkspaceItem = {
   >;
 };
 
-export function AuditSectionCard({
+export async function AuditSectionCard({
   auditId,
   anchorId,
   section,
@@ -51,6 +53,7 @@ export function AuditSectionCard({
   findings: FindingPreviewItem[];
   recommendations: RecommendationPreviewItem[];
 }) {
+  const { t } = await getI18n();
   const risk = toBadgeRiskLevel(score.riskLevel);
   const confidence = toBadgeConfidenceLevel(score.confidence);
 
@@ -59,35 +62,41 @@ export function AuditSectionCard({
       <Card className="overflow-hidden border-teal-300/85 shadow-md shadow-slate-950/5">
         <CardHeader className="gap-4 border-b border-teal-300/85 bg-teal-100/55 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
           <div className="space-y-2">
-            <CardTitle className="text-lg">{section.name}</CardTitle>
+            <CardTitle className="text-lg">{t(section.name)}</CardTitle>
             {section.description ? (
               <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                {section.description}
+                {t(section.description)}
               </p>
             ) : null}
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-              {formatAuditEnum(section.sectionKey)}
+              {t(formatAuditEnum(section.sectionKey))}
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
-            {score.score !== null ? <ScoreBadge score={score.score} /> : <Badge variant="neutral">{formatScore(null)}</Badge>}
-            {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">No risk</Badge>}
+            {score.score !== null ? <ScoreBadge score={score.score} /> : <Badge variant="neutral">{t(formatScore(null))}</Badge>}
+            {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">{t("No risk")}</Badge>}
             {confidence ? (
               <ConfidenceBadge confidence={confidence} />
             ) : (
-              <Badge variant="neutral">No confidence</Badge>
+              <Badge variant="neutral">{t("No confidence")}</Badge>
             )}
             <Badge variant="outline">
-              {score.answeredCriteria} / {score.totalCriteria} answered
+              {t("{answered} / {total} answered", {
+                answered: score.answeredCriteria,
+                total: score.totalCriteria,
+              })}
             </Badge>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-6 bg-background p-5 sm:p-6">
           <div className="grid gap-4 md:grid-cols-3">
-            <SummaryTile label="Section score" value={formatScore(score.score)} />
-            <SummaryTile label="Completion" value={`${score.completionPercentage}%`} />
-            <SummaryTile label="Criteria" value={`${section.criteria.length}`} />
+            <SummaryTile
+              label={t("Section score")}
+              value={score.score === null ? t(formatScore(null)) : <bdi>{formatScore(score.score)}</bdi>}
+            />
+            <SummaryTile label={t("Completion")} value={`${score.completionPercentage}%`} />
+            <SummaryTile label={t("Criteria")} value={`${section.criteria.length}`} />
           </div>
 
           <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-3 sm:p-4">
@@ -104,14 +113,15 @@ export function AuditSectionCard({
 
           <div className="grid gap-4 border-t pt-5 xl:grid-cols-2">
             <SectionPreview
-              title="Section findings"
-              emptyText="No findings are linked to this section yet."
+              t={t}
+              title={t("Section findings")}
+              emptyText={t("No findings are linked to this section yet.")}
               items={findings.map((finding) => ({
                 id: finding.id,
-                title: finding.title,
+                title: t(finding.title),
                 href: `/findings/${finding.id}`,
                 badges: [
-                  <SeverityBadge key="severity" severity={finding.severity} />,
+                  <SeverityBadge key="severity" severity={finding.severity} t={t} />,
                   toWorkflowStatus(finding.status) ? (
                     <StatusBadge key="status" status={toWorkflowStatus(finding.status)!} />
                   ) : null,
@@ -125,16 +135,17 @@ export function AuditSectionCard({
               }))}
             />
             <SectionPreview
-              title="Section recommendations"
-              emptyText="No recommendations are linked to this section yet."
+              t={t}
+              title={t("Section recommendations")}
+              emptyText={t("No recommendations are linked to this section yet.")}
               items={recommendations.map((recommendation) => ({
                 id: recommendation.id,
-                title: recommendation.title,
+                title: t(recommendation.title),
                 href: `/recommendations/${recommendation.id}`,
                 badges: [
-                  <PriorityBadge key="priority" priority={recommendation.priority} />,
+                  <PriorityBadge key="priority" priority={recommendation.priority} t={t} />,
                   <Badge key="owner" variant="neutral">
-                    {formatAuditEnum(recommendation.suggestedOwner)}
+                    {t(formatAuditEnum(recommendation.suggestedOwner))}
                   </Badge>,
                   toBadgeConfidenceLevel(recommendation.confidence) ? (
                     <ConfidenceBadge
@@ -155,7 +166,7 @@ export function AuditSectionCard({
   );
 }
 
-function SummaryTile({ label, value }: { label: string; value: string }) {
+function SummaryTile({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="rounded-md border border-border/80 bg-muted/30 p-4 shadow-sm shadow-slate-950/5">
       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
@@ -167,10 +178,12 @@ function SummaryTile({ label, value }: { label: string; value: string }) {
 }
 
 function SectionPreview({
+  t,
   title,
   emptyText,
   items,
 }: {
+  t: Translate;
   title: string;
   emptyText: string;
   items: Array<{ id: string; title: string; href?: string; badges: ReactNode[] }>;
@@ -205,7 +218,7 @@ function SectionPreview({
           ))}
           {hiddenCount > 0 ? (
             <p className="text-xs text-muted-foreground">
-              View all in the full preview below · {hiddenCount} more
+              {t("View all in the full preview below · {count} more", { count: hiddenCount })}
             </p>
           ) : null}
         </div>
@@ -216,7 +229,7 @@ function SectionPreview({
   );
 }
 
-function SeverityBadge({ severity }: { severity: string }) {
+function SeverityBadge({ severity, t }: { severity: string; t: Translate }) {
   const variant =
     severity === "CRITICAL" ? "danger" : severity === "LOW" ? "neutral" : "warning";
   const className =
@@ -224,12 +237,12 @@ function SeverityBadge({ severity }: { severity: string }) {
 
   return (
     <Badge variant={variant} className={className}>
-      {formatAuditEnum(severity)}
+      {t(formatAuditEnum(severity))}
     </Badge>
   );
 }
 
-function PriorityBadge({ priority }: { priority: string }) {
+function PriorityBadge({ priority, t }: { priority: string; t: Translate }) {
   const variant =
     priority === "CRITICAL" ? "danger" : priority === "LOW" ? "neutral" : "warning";
   const className =
@@ -237,7 +250,7 @@ function PriorityBadge({ priority }: { priority: string }) {
 
   return (
     <Badge variant={variant} className={className}>
-      {formatAuditEnum(priority)}
+      {t(formatAuditEnum(priority))}
     </Badge>
   );
 }

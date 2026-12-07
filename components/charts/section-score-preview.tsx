@@ -4,18 +4,25 @@ import dynamic from "next/dynamic";
 
 import type { SectionScoreChartDatum } from "@/components/charts/section-score-chart";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n/client";
 
 const SectionScoreChart = dynamic<{ data: SectionScoreChartDatum[] }>(
   () => import("@/components/charts/section-score-chart").then((mod) => mod.SectionScoreChart),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex min-h-72 items-center justify-center rounded-md border border-dashed p-6 text-center">
-        <p className="text-sm text-muted-foreground">Loading section score preview...</p>
-      </div>
-    ),
+    loading: () => <SectionScoreChartLoading />,
   },
 );
+
+function SectionScoreChartLoading() {
+  const { t } = useI18n();
+
+  return (
+    <div className="flex min-h-72 items-center justify-center rounded-md border border-dashed p-6 text-center">
+      <p className="text-sm text-muted-foreground">{t("Loading section score preview...")}</p>
+    </div>
+  );
+}
 
 export function SectionScorePreview({ data = [] }: { data?: SectionScoreChartDatum[] }) {
   const hasScoredSections = data.some((section) => section.isScored);
@@ -62,11 +69,13 @@ function SectionScorePreviewState({
   description: string;
   sections?: SectionScoreChartDatum[];
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-dashed bg-muted/10 p-4">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+        <p className="text-sm font-medium">{t(title)}</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{t(description)}</p>
       </div>
 
       {sections && sections.length > 0 ? (
@@ -77,14 +86,14 @@ function SectionScorePreviewState({
               className="min-w-0 rounded-md border border-border/80 bg-muted/10 p-3"
             >
               <p className="break-words text-sm font-medium leading-5">
-                {section.fullSectionName}
+                {t(section.fullSectionName)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Badge variant={section.isScored ? "outline" : "neutral"}>
-                  {section.scoreLabel}
+                  <bdi>{t(section.scoreLabel)}</bdi>
                 </Badge>
                 <span className="text-xs leading-5 text-muted-foreground">
-                  {section.completionLabel}
+                  {t(section.completionLabel)}
                 </span>
               </div>
             </div>

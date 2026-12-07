@@ -7,14 +7,16 @@ import { PlusCircle } from "lucide-react";
 import { createAuditForBrandAction } from "@/app/audits/actions";
 import { Button } from "@/components/ui/button";
 import { initialCreateAuditFormState } from "@/lib/audits/action-state";
+import { useI18n } from "@/lib/i18n/client";
 
 function SubmitButton({ disabled }: { disabled?: boolean }) {
   const { pending } = useFormStatus();
+  const { t } = useI18n();
 
   return (
     <Button type="submit" variant="outline" disabled={disabled || pending}>
       <PlusCircle className="me-2 h-4 w-4" aria-hidden="true" />
-      {pending ? "Creating audit..." : "Start new audit"}
+      {pending ? t("Creating audit...") : t("Start new audit")}
     </Button>
   );
 }
@@ -26,6 +28,7 @@ export function StartAuditButton({
   brandId: string;
   disabled?: boolean;
 }) {
+  const { t } = useI18n();
   const action = createAuditForBrandAction.bind(null, brandId);
   const [state, formAction] = useActionState(action, initialCreateAuditFormState);
 
@@ -35,7 +38,7 @@ export function StartAuditButton({
         <SubmitButton disabled={disabled} />
       </form>
       {state.message ? (
-        <p className="max-w-xs text-sm leading-5 text-destructive">{state.message}</p>
+        <p className="max-w-xs text-sm leading-5 text-destructive">{t(state.message)}</p>
       ) : null}
     </div>
   );

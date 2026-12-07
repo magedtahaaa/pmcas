@@ -8,6 +8,7 @@ import { ConfidenceBadge } from "@/components/layout/confidence-badge";
 import { RiskBadge } from "@/components/layout/risk-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export function AuditSectionNav({
@@ -19,6 +20,7 @@ export function AuditSectionNav({
     }
   >;
 }) {
+  const { t } = useI18n();
   const [activeSectionId, setActiveSectionId] = useState(sections[0]?.sectionId ?? "");
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function AuditSectionNav({
   return (
     <Card className="border-teal-300/85 bg-teal-50/80 shadow-md shadow-slate-950/5">
       <CardHeader className="border-b border-teal-300/85 bg-teal-100/60 p-4">
-        <CardTitle>Sections</CardTitle>
+        <CardTitle>{t("Sections")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 p-3">
         {sections.map((section) => {
@@ -90,14 +92,17 @@ export function AuditSectionNav({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">
                   <p className="break-words text-sm font-medium leading-5">
-                    {section.sectionName}
+                    {t(section.sectionName)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {section.answeredCriteria}/{section.totalCriteria} answered
+                    {t("{answered}/{total} answered", {
+                      answered: section.answeredCriteria,
+                      total: section.totalCriteria,
+                    })}
                   </p>
                 </div>
                 <Badge variant="outline" className="shrink-0">
-                  {formatScore(section.score)}
+                  {section.score === null ? t(formatScore(null)) : <bdi>{formatScore(section.score)}</bdi>}
                 </Badge>
               </div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
@@ -107,11 +112,11 @@ export function AuditSectionNav({
                 />
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">No risk</Badge>}
+                {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">{t("No risk")}</Badge>}
                 {confidence ? (
                   <ConfidenceBadge confidence={confidence} />
                 ) : (
-                  <Badge variant="neutral">No confidence</Badge>
+                  <Badge variant="neutral">{t("No confidence")}</Badge>
                 )}
               </div>
             </a>

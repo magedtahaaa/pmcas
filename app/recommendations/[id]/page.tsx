@@ -27,6 +27,9 @@ import {
   toWorkflowStatus,
 } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
+import { getExperimentOwnerLabel } from "@/lib/experiments/constants";
+import { getI18n } from "@/lib/i18n/server";
+import { getRecommendationOwnerLabel } from "@/lib/recommendations/constants";
 import { getRecommendationDetail } from "@/lib/recommendations/queries";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +39,7 @@ export default async function RecommendationDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t, locale } = await getI18n();
   const { id } = await params;
   const recommendation = await getRecommendationDetail(id);
 
@@ -51,45 +55,52 @@ export default async function RecommendationDetailPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Recommendation detail"
-        title={recommendation.title}
-        description="Review recommended action context, linked finding evidence, experiments, and editable workflow fields."
+        eyebrow={t("Recommendation detail")}
+        title={t(recommendation.title)}
+        description={t(
+          "Review recommended action context, linked finding evidence, experiments, and editable workflow fields.",
+        )}
         tone="recommendations"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline">
               <Link href="/recommendations">
-                <ArrowLeft className="me-2 h-4 w-4" aria-hidden="true" />
-                Back to recommendations
+                <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                {t("Back to recommendations")}
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/findings/${recommendation.finding.id}`}>Open related finding</Link>
+              <Link href={`/findings/${recommendation.finding.id}`}>{t("Open related finding")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/brands/${recommendation.brand.id}`}>Open brand</Link>
+              <Link href={`/brands/${recommendation.brand.id}`}>{t("Open brand")}</Link>
             </Button>
             <Button asChild>
-              <Link href={`/audits/${recommendation.audit.id}`}>Open related audit</Link>
+              <Link href={`/audits/${recommendation.audit.id}`}>{t("Open related audit")}</Link>
             </Button>
           </div>
         }
       />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-        <SummaryCard label="Priority">
+        <SummaryCard label={t("Priority")}>
           <RecommendationPriorityBadge priority={recommendation.priority} />
         </SummaryCard>
-        <SummaryCard label="Status">
-          {status ? <StatusBadge status={status} /> : "Not set"}
+        <SummaryCard label={t("Status")}>
+          {status ? <StatusBadge status={status} /> : t("Not set")}
         </SummaryCard>
-        <SummaryCard label="Owner">
-          <Badge variant="neutral">{formatAuditEnum(recommendation.suggestedOwner)}</Badge>
+        <SummaryCard label={t("Owner")}>
+          <Badge variant="neutral">
+            {t(
+              getRecommendationOwnerLabel(recommendation.suggestedOwner) ??
+                formatAuditEnum(recommendation.suggestedOwner),
+            )}
+          </Badge>
         </SummaryCard>
-        <SummaryCard label="Confidence">
-          {confidence ? <ConfidenceBadge confidence={confidence} /> : "Not set"}
+        <SummaryCard label={t("Confidence")}>
+          {confidence ? <ConfidenceBadge confidence={confidence} /> : t("Not set")}
         </SummaryCard>
-        <SummaryCard label="Experiments">
+        <SummaryCard label={t("Experiments")}>
           <Badge variant="outline">{recommendation.experimentCount}</Badge>
         </SummaryCard>
       </section>
@@ -98,18 +109,21 @@ export default async function RecommendationDetailPage({
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Recommendation context</CardTitle>
+              <CardTitle>{t("Recommendation context")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
-              <DetailBlock label="Rationale" value={recommendation.rationale} />
-              <DetailBlock label="Expected impact" value={recommendation.expectedImpact} />
-              <DetailBlock label="Effort" value={`${recommendation.effort} / 5`} />
+              <DetailBlock label={t("Rationale")} value={t(recommendation.rationale)} />
+              <DetailBlock label={t("Expected impact")} value={t(recommendation.expectedImpact)} />
+              <DetailBlock
+                label={t("Effort")}
+                value={<bdi dir="ltr">{recommendation.effort} / 5</bdi>}
+              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Linked finding</CardTitle>
+              <CardTitle>{t("Linked finding")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,14 +132,14 @@ export default async function RecommendationDetailPage({
                     href={`/findings/${recommendation.finding.id}`}
                     className="text-sm font-medium hover:text-primary"
                   >
-                    {recommendation.finding.title}
+                    {t(recommendation.finding.title)}
                   </Link>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    {recommendation.finding.description}
+                    {t(recommendation.finding.description)}
                   </p>
                 </div>
                 <Button asChild variant="outline" size="sm">
-                  <Link href={`/findings/${recommendation.finding.id}`}>Open finding</Link>
+                  <Link href={`/findings/${recommendation.finding.id}`}>{t("Open finding")}</Link>
                 </Button>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -133,13 +147,16 @@ export default async function RecommendationDetailPage({
                 {findingConfidence ? <ConfidenceBadge confidence={findingConfidence} /> : null}
                 {findingStatus ? <StatusBadge status={findingStatus} /> : null}
               </div>
-              <DetailBlock label="Finding business impact" value={recommendation.finding.businessImpact} />
+              <DetailBlock
+                label={t("Finding business impact")}
+                value={t(recommendation.finding.businessImpact)}
+              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Linked evidence</CardTitle>
+              <CardTitle>{t("Linked evidence")}</CardTitle>
             </CardHeader>
             <CardContent>
               {recommendation.evidenceItems.length > 0 ? (
@@ -148,38 +165,38 @@ export default async function RecommendationDetailPage({
                     <div key={evidence.id} className="rounded-md border border-border/80 bg-muted/10 p-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium">{evidence.title}</p>
+                          <p className="text-sm font-medium">{t(evidence.title)}</p>
                           {evidence.description ? (
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                              {evidence.description}
+                              {t(evidence.description)}
                             </p>
                           ) : null}
                         </div>
                         {evidence.url ? (
                           <Button asChild variant="outline" size="sm">
                             <a href={evidence.url} target="_blank" rel="noreferrer">
-                              Open
+                              {t("Open")}
                               <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
                             </a>
                           </Button>
                         ) : null}
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {evidence.source ? <Badge variant="neutral">{evidence.source}</Badge> : null}
+                        {evidence.source ? <Badge variant="neutral">{t(evidence.source)}</Badge> : null}
                         {evidence.metricName ? (
                           <Badge variant="outline">
-                            {evidence.metricName}
+                            {t(evidence.metricName)}
                             {evidence.metricValue ? `: ${evidence.metricValue}` : ""}
                           </Badge>
                         ) : null}
-                        <Badge variant="neutral">{formatDate(evidence.createdAt)}</Badge>
+                        <Badge variant="neutral">{formatDate(evidence.createdAt, locale)}</Badge>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  No linked evidence items are attached to this recommendation yet.
+                  {t("No linked evidence items are attached to this recommendation yet.")}
                 </p>
               )}
             </CardContent>
@@ -187,7 +204,7 @@ export default async function RecommendationDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Linked experiments</CardTitle>
+              <CardTitle>{t("Linked experiments")}</CardTitle>
             </CardHeader>
             <CardContent>
               {recommendation.experiments.length > 0 ? (
@@ -195,11 +212,11 @@ export default async function RecommendationDetailPage({
                   <Table className="min-w-[820px]">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Experiment</TableHead>
-                        <TableHead>Primary metric</TableHead>
-                        <TableHead>Owner</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Priority</TableHead>
+                        <TableHead>{t("Experiment")}</TableHead>
+                        <TableHead>{t("Primary metric")}</TableHead>
+                        <TableHead>{t("Owner")}</TableHead>
+                        <TableHead>{t("Status")}</TableHead>
+                        <TableHead>{t("Priority")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -211,27 +228,32 @@ export default async function RecommendationDetailPage({
                                 href={`/experiments/${experiment.id}`}
                                 className="block whitespace-normal break-words font-medium hover:text-primary"
                               >
-                                {experiment.funnelStage}
+                                {t(experiment.funnelStage)}
                               </Link>
                               <p className="line-clamp-3 whitespace-normal break-words text-xs leading-5 text-muted-foreground">
-                                {experiment.hypothesis}
+                                {t(experiment.hypothesis)}
                               </p>
                             </div>
                           </TableCell>
                           <TableCell>
                             <span className="block w-48 whitespace-normal break-words">
-                              {experiment.primaryMetric}
+                              {t(experiment.primaryMetric)}
                             </span>
                           </TableCell>
                           <TableCell>
                             <span className="block w-36 whitespace-normal break-words">
-                              {formatAuditEnum(experiment.owner)}
+                              {t(
+                                getExperimentOwnerLabel(experiment.owner) ??
+                                  formatAuditEnum(experiment.owner),
+                              )}
                             </span>
                           </TableCell>
                           <TableCell>
                             <ExperimentStatusBadge status={experiment.status} />
                           </TableCell>
-                          <TableCell>{experiment.priorityScore}</TableCell>
+                          <TableCell>
+                            <bdi dir="ltr">{experiment.priorityScore}</bdi>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -239,7 +261,7 @@ export default async function RecommendationDetailPage({
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  No experiments are linked to this recommendation yet.
+                  {t("No experiments are linked to this recommendation yet.")}
                 </p>
               )}
             </CardContent>
@@ -249,11 +271,11 @@ export default async function RecommendationDetailPage({
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Related context</CardTitle>
+              <CardTitle>{t("Related context")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <DetailBlock
-                label="Brand"
+                label={t("Brand")}
                 value={
                   <Link
                     href={`/brands/${recommendation.brand.id}`}
@@ -264,20 +286,23 @@ export default async function RecommendationDetailPage({
                 }
               />
               <DetailBlock
-                label="Audit"
+                label={t("Audit")}
                 value={
                   <Link
                     href={`/audits/${recommendation.audit.id}`}
                     className="font-medium hover:text-primary"
                   >
-                    {recommendation.audit.title}
+                    {t(recommendation.audit.title)}
                   </Link>
                 }
               />
-              <DetailBlock label="Audit date" value={formatDate(recommendation.audit.auditDate)} />
-              <DetailBlock label="Audit section" value={recommendation.sectionName} />
-              <DetailBlock label="Created" value={formatDate(recommendation.createdAt)} />
-              <DetailBlock label="Updated" value={formatDate(recommendation.updatedAt)} />
+              <DetailBlock
+                label={t("Audit date")}
+                value={formatDate(recommendation.audit.auditDate, locale)}
+              />
+              <DetailBlock label={t("Audit section")} value={t(recommendation.sectionName)} />
+              <DetailBlock label={t("Created")} value={formatDate(recommendation.createdAt, locale)} />
+              <DetailBlock label={t("Updated")} value={formatDate(recommendation.updatedAt, locale)} />
             </CardContent>
           </Card>
         </aside>
