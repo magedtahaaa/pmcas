@@ -32,3 +32,9 @@ client-data/
 
 # OS
 .DS_Store
+
+# PMCAS Workbench bundle
+workbench/dist/
+
+# Private PostgreSQL backups
+*.dump

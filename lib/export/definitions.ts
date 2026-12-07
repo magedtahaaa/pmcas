@@ -51,7 +51,7 @@ export const DEFAULT_WORKBOOK_FORMATTING_RULES = [
   "Centered body alignment",
   "Wrapped text for long text columns",
   "Top vertical alignment for long text rows",
-  "Medium #666666 table and metadata borders",
+  "Medium #526966 table and metadata borders",
   "Readable date format such as May 11th 2026",
   "Readable date/time format such as May 11th 2026, 2:25 PM",
   "Consistent font size",

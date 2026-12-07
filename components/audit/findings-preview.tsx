@@ -29,7 +29,7 @@ function SeverityBadge({ severity }: { severity: string }) {
   const variant =
     severity === "CRITICAL" ? "danger" : severity === "LOW" ? "neutral" : "warning";
   const className =
-    severity === "HIGH" ? "border-orange-500/60 bg-orange-100 text-orange-950" : undefined;
+    severity === "HIGH" ? "border-copper-500/60 bg-copper-100 text-copper-950" : undefined;
 
   return (
     <Badge variant={variant} className={className}>
@@ -58,7 +58,7 @@ export function FindingsPreview({
             return (
               <article
                 key={finding.id}
-                className="rounded-md border border-s-4 border-orange-300/85 border-s-orange-600 bg-orange-50/80 p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-orange-500/70 hover:bg-orange-100/65"
+                className="rounded-md border border-s-4 border-copper-300/85 border-s-copper-600 bg-copper-50/80 p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-copper-500/70 hover:bg-copper-100/65"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0 flex-1 space-y-4">

@@ -33,15 +33,20 @@ export function SectionScoreChart({ data }: { data: SectionScoreChartDatum[] }) 
               dataKey="section"
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+              tick={{ fontSize: 12, fill: "var(--pmcas-secondary-ink)" }}
             />
             <YAxis
               domain={[0, 100]}
               tickLine={false}
               axisLine={false}
-              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+              tick={{ fontSize: 12, fill: "var(--pmcas-secondary-ink)" }}
             />
-            <Bar dataKey="score" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+            <Bar
+              dataKey="score"
+              fill="var(--pmcas-chart-spend)"
+              stroke="var(--pmcas-chart-spend-edge)"
+              radius={[4, 4, 0, 0]}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -1,0 +1,148 @@
+import { translate } from '../localize.ts';
+import React from 'react';
+import { ArrowRight, Building2, Lock } from 'lucide-react';
+import { Client, Role, Workspace } from '../../shared/types.ts';
+
+export interface AuthorizedWorkspaceEntry {
+  workspace: Workspace;
+  isWorkspaceAdmin: boolean;
+  clients: Array<Client & { role: Role; canExport: boolean }>;
+}
+
+interface WorkspacesScreenProps {
+  workspaces: AuthorizedWorkspaceEntry[];
+  activeClientId: string | null;
+  onSelectClient: (clientId: string) => void;
+  onOpenSettings: (workspaceId: string) => void;
+}
+
+const ROLE_LABELS: Record<Role, string> = {
+  workspace_admin: 'Workspace Admin',
+  analyst: 'Analyst',
+  viewer: 'Viewer',
+};
+
+export function WorkspacesScreen({
+  workspaces,
+  activeClientId,
+  onSelectClient,
+  onOpenSettings,
+}: WorkspacesScreenProps) {
+  if (workspaces.length === 0) {
+    return (
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-8 text-center">
+        <Lock className="mx-auto h-6 w-6 text-slate-400" aria-hidden="true" />
+        <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+          {translate("No authorized workspaces")}
+              </h2>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          {translate("Ask a workspace administrator to grant you client or workspace membership.")}
+              </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          {translate("Authorized Workspaces & Clients")}
+              </h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          {translate("Selecting a client resets active filters and clears prior client data from memory.")}
+              </p>
+      </div>
+
+      {workspaces.map((entry) => (
+        <section
+          key={entry.workspace.id}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Building2 className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              <div>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  {translate(entry.workspace.name)}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  {translate(entry.workspace.id)} {translate("· Default TZ:")}{' '}{translate(entry.workspace.defaultTimezone)} · {translate(entry.clients.length)} {translate("authorized client(s)")}
+              </p>
+              </div>
+            </div>
+            {entry.isWorkspaceAdmin && (
+              <button
+                type="button"
+                onClick={() => onOpenSettings(entry.workspace.id)}
+                className="px-3.5 py-2 min-h-[40px] text-xs font-medium border border-slate-300 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              >
+                {translate("Workspace settings")}
+              </button>
+            )}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/40">
+                  <th className="py-3 px-6">{translate("Client")}</th>
+                  <th className="py-3 px-4">{translate("Currency")}</th>
+                  <th className="py-3 px-4">{translate("Reporting Timezone")}</th>
+                  <th className="py-3 px-4">{translate("Role")}</th>
+                  <th className="py-3 px-4">{translate("Export Grant")}</th>
+                  <th className="py-3 px-6 text-right">{translate("Action")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                {entry.clients.map((client) => {
+                  const isCurrent = client.id === activeClientId;
+                  return (
+                    <tr
+                      key={client.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="py-3.5 px-6">
+                        <div className="font-medium text-slate-900 dark:text-slate-100">
+                          {translate(client.name)}
+                        </div>
+                        <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {translate(client.id)}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                        {translate(client.reportingCurrency)}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-400">
+                        {translate(client.reportingTimezone)}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300">
+                        {translate(ROLE_LABELS[client.role])}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs font-mono text-slate-600 dark:text-slate-400">
+                        {translate(client.canExport ? 'Granted' : 'View-only (No export)')}
+                      </td>
+                      <td className="py-3.5 px-6 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onSelectClient(client.id)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
+                            isCurrent
+                              ? 'bg-primary text-on-primary hover:bg-primary-hover'
+                              : 'bg-primary text-on-primary hover:bg-primary-hover'
+                          }`}
+                        >
+                          <span>{translate(isCurrent ? 'Open current' : 'Select client')}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

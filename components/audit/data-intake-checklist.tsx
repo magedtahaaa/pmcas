@@ -35,11 +35,11 @@ export function DataIntakeChecklist({ groups }: { groups: DataIntakeChecklistGro
 
   return (
     <section className="space-y-5">
-      <Card className="border-cyan-300/85 bg-cyan-50/80">
+      <Card className="border-teal-300/85 bg-teal-50/80">
         <CardContent className="p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-cyan-950">Checklist categories</p>
+              <p className="text-sm font-semibold text-teal-950">Checklist categories</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
                 Business context opens first. Other categories stay collapsed until needed.
               </p>
@@ -49,7 +49,7 @@ export function DataIntakeChecklist({ groups }: { groups: DataIntakeChecklistGro
                 <a
                   key={group.title}
                   href={`#${getCategoryAnchor(group.title)}`}
-                  className="rounded-md border border-cyan-300 bg-background px-3 py-2 text-sm font-medium text-cyan-950 transition-colors hover:border-cyan-500 hover:bg-cyan-100"
+                  className="rounded-md border border-teal-300 bg-background px-3 py-2 text-sm font-medium text-teal-950 transition-colors hover:border-teal-500 hover:bg-teal-100"
                 >
                   {categoryNavLabels[group.title] ?? group.title}
                 </a>
@@ -93,20 +93,20 @@ function DataIntakeChecklistGroup({
   return (
     <Card
       id={getCategoryAnchor(group.title)}
-      className="scroll-mt-24 overflow-hidden border-s-4 border-s-cyan-600 border-cyan-300/85 bg-background"
+      className="scroll-mt-24 overflow-hidden border-s-4 border-s-teal-600 border-teal-300/85 bg-background"
     >
-      <CardHeader className="border-b border-cyan-300/80 bg-cyan-50/80 p-0">
+      <CardHeader className="border-b border-teal-300/80 bg-teal-50/80 p-0">
         <button
           type="button"
           aria-expanded={isOpen}
           aria-controls={contentId}
           onClick={onToggle}
-          className="flex w-full flex-col gap-4 p-5 text-start transition-colors hover:bg-cyan-100/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-start sm:justify-between"
+          className="flex w-full flex-col gap-4 p-5 text-start transition-colors hover:bg-teal-100/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-start sm:justify-between"
         >
           <span className="flex min-w-0 gap-3">
             <ChevronDown
               className={cn(
-                "mt-0.5 h-5 w-5 shrink-0 text-cyan-900 transition-transform",
+                "mt-0.5 h-5 w-5 shrink-0 text-teal-900 transition-transform",
                 isOpen && "rotate-180",
               )}
               aria-hidden="true"

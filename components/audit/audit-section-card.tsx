@@ -56,8 +56,8 @@ export function AuditSectionCard({
 
   return (
     <section id={anchorId} tabIndex={-1} className="scroll-mt-24 focus:outline-none">
-      <Card className="overflow-hidden border-cyan-300/85 shadow-md shadow-slate-950/5">
-        <CardHeader className="gap-4 border-b border-cyan-300/85 bg-cyan-100/55 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
+      <Card className="overflow-hidden border-teal-300/85 shadow-md shadow-slate-950/5">
+        <CardHeader className="gap-4 border-b border-teal-300/85 bg-teal-100/55 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
           <div className="space-y-2">
             <CardTitle className="text-lg">{section.name}</CardTitle>
             {section.description ? (
@@ -220,7 +220,7 @@ function SeverityBadge({ severity }: { severity: string }) {
   const variant =
     severity === "CRITICAL" ? "danger" : severity === "LOW" ? "neutral" : "warning";
   const className =
-    severity === "HIGH" ? "border-orange-500/60 bg-orange-100 text-orange-950" : undefined;
+    severity === "HIGH" ? "border-copper-500/60 bg-copper-100 text-copper-950" : undefined;
 
   return (
     <Badge variant={variant} className={className}>
@@ -233,7 +233,7 @@ function PriorityBadge({ priority }: { priority: string }) {
   const variant =
     priority === "CRITICAL" ? "danger" : priority === "LOW" ? "neutral" : "warning";
   const className =
-    priority === "HIGH" ? "border-orange-500/60 bg-orange-100 text-orange-950" : undefined;
+    priority === "HIGH" ? "border-copper-500/60 bg-copper-100 text-copper-950" : undefined;
 
   return (
     <Badge variant={variant} className={className}>

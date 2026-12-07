@@ -169,7 +169,7 @@ export default async function ClientReadyAuditReportPage({
         </HealthTile>
       </section>
 
-      <Card className="border-s-4 border-s-cyan-600 border-cyan-300/85 bg-cyan-50/80">
+      <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
         <CardHeader>
           <CardTitle>Key diagnosis</CardTitle>
           <p className="text-sm leading-6 text-muted-foreground">
@@ -190,7 +190,7 @@ export default async function ClientReadyAuditReportPage({
                   return (
                     <div
                       key={section.sectionId}
-                      className="rounded-md border border-cyan-300/85 bg-background/90 p-4 shadow-sm shadow-slate-950/5"
+                      className="rounded-md border border-teal-300/85 bg-background/90 p-4 shadow-sm shadow-slate-950/5"
                     >
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
@@ -222,7 +222,7 @@ export default async function ClientReadyAuditReportPage({
             )}
           </div>
 
-          <div className="space-y-3 rounded-md border border-cyan-300/85 bg-background/90 p-4">
+          <div className="space-y-3 rounded-md border border-teal-300/85 bg-background/90 p-4">
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
               What the data suggests
             </p>
@@ -245,7 +245,7 @@ export default async function ClientReadyAuditReportPage({
       <ReportSection
         title="Critical findings"
         description="Highest-severity findings first, limited to the most important client discussion points."
-        toneClass="border-s-orange-600 border-orange-300/85 bg-orange-50/80"
+        toneClass="border-s-copper-600 border-copper-300/85 bg-copper-50/80"
       >
         {priorityFindings.length > 0 ? (
           <div className="grid gap-4">
@@ -256,7 +256,7 @@ export default async function ClientReadyAuditReportPage({
               return (
                 <article
                   key={finding.id}
-                  className="rounded-md border border-orange-300/85 bg-background/95 p-4 shadow-sm shadow-slate-950/5"
+                  className="rounded-md border border-copper-300/85 bg-background/95 p-4 shadow-sm shadow-slate-950/5"
                 >
                   <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
                     <div className="min-w-0 space-y-3">
@@ -271,7 +271,7 @@ export default async function ClientReadyAuditReportPage({
                       <Snippet label="Business impact">{finding.businessImpact}</Snippet>
                       <Snippet label="Evidence">{finding.evidence}</Snippet>
                     </div>
-                    <div className="space-y-3 rounded-md border border-orange-300/85 bg-orange-50/85 p-3">
+                    <div className="space-y-3 rounded-md border border-copper-300/85 bg-copper-50/85 p-3">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                         Client discussion priority
                       </p>
@@ -298,7 +298,7 @@ export default async function ClientReadyAuditReportPage({
       <ReportSection
         title="Priority recommendations"
         description="Top priority recommendations derived from existing findings."
-        toneClass="border-s-emerald-600 border-emerald-300/85 bg-emerald-50/80"
+        toneClass="border-s-teal-600 border-teal-300/85 bg-teal-50/80"
       >
         {topRecommendations.length > 0 ? (
           <div className="grid gap-4">
@@ -308,7 +308,7 @@ export default async function ClientReadyAuditReportPage({
               return (
                 <article
                   key={recommendation.id}
-                  className="rounded-md border border-emerald-300/85 bg-background/95 p-4 shadow-sm shadow-slate-950/5"
+                  className="rounded-md border border-teal-300/85 bg-background/95 p-4 shadow-sm shadow-slate-950/5"
                 >
                   <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
                     <div className="min-w-0 space-y-3">
@@ -323,7 +323,7 @@ export default async function ClientReadyAuditReportPage({
                       <Snippet label="Expected impact">{recommendation.expectedImpact}</Snippet>
                       <Snippet label="Related finding">{recommendation.finding.title}</Snippet>
                     </div>
-                    <div className="space-y-3 rounded-md border border-emerald-300/85 bg-emerald-50/85 p-3">
+                    <div className="space-y-3 rounded-md border border-teal-300/85 bg-teal-50/85 p-3">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                         Delivery context
                       </p>
@@ -353,17 +353,17 @@ export default async function ClientReadyAuditReportPage({
       <ReportSection
         title="Experiment roadmap"
         description="Concise preview of prioritized experiments and operational actions."
-        toneClass="border-s-purple-600 border-purple-300/85 bg-purple-50/80"
+        toneClass="border-s-slate-600 border-slate-300/85 bg-slate-50/80"
       >
         {roadmapExperiments.length > 0 ? (
           <div className="grid gap-4">
             {roadmapExperiments.map((experiment, index) => (
               <article
                 key={experiment.id}
-                className="rounded-md border border-purple-300/85 bg-background/95 p-4 shadow-sm shadow-slate-950/5"
+                className="rounded-md border border-slate-300/85 bg-background/95 p-4 shadow-sm shadow-slate-950/5"
               >
                 <div className="grid gap-4 xl:grid-cols-[88px_minmax(0,1fr)_320px]">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-md border border-purple-300 bg-purple-100 text-sm font-semibold text-purple-900">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-md border border-slate-300 bg-slate-100 text-sm font-semibold text-slate-900">
                     {index + 1}
                   </div>
                   <div className="min-w-0 space-y-3">
@@ -380,7 +380,7 @@ export default async function ClientReadyAuditReportPage({
                       <MetaLine label="Primary metric" value={experiment.primaryMetric} />
                     </div>
                   </div>
-                  <div className="space-y-3 rounded-md border border-purple-300/85 bg-purple-50/85 p-3">
+                  <div className="space-y-3 rounded-md border border-slate-300/85 bg-slate-50/85 p-3">
                     <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                       Priority signals
                     </p>
@@ -443,10 +443,10 @@ function HealthTile({
   children: ReactNode;
 }) {
   const toneClass = {
-    audits: "border-s-cyan-600 border-cyan-300/85 bg-cyan-50/80",
-    findings: "border-s-orange-600 border-orange-300/85 bg-orange-50/80",
-    recommendations: "border-s-emerald-600 border-emerald-300/85 bg-emerald-50/80",
-    experiments: "border-s-purple-600 border-purple-300/85 bg-purple-50/80",
+    audits: "border-s-teal-600 border-teal-300/85 bg-teal-50/80",
+    findings: "border-s-copper-600 border-copper-300/85 bg-copper-50/80",
+    recommendations: "border-s-teal-600 border-teal-300/85 bg-teal-50/80",
+    experiments: "border-s-slate-600 border-slate-300/85 bg-slate-50/80",
     neutral: "border-s-slate-400 border-border/80 bg-card",
   }[tone];
 

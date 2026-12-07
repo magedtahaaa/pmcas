@@ -17,8 +17,8 @@ export function AuditProgressCard({
   sectionAnchors: Record<string, string>;
 }) {
   return (
-    <Card className="border-cyan-300/85 bg-cyan-50/80 shadow-md shadow-slate-950/5">
-      <CardHeader className="border-b border-cyan-300/85 bg-cyan-100/60 p-4">
+    <Card className="border-teal-300/85 bg-teal-50/80 shadow-md shadow-slate-950/5">
+      <CardHeader className="border-b border-teal-300/85 bg-teal-100/60 p-4">
         <CardTitle>Audit progress</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 p-4">
@@ -50,7 +50,7 @@ export function AuditProgressCard({
           ) : null}
         </div>
 
-        <div className="space-y-2 rounded-md border border-orange-300/85 bg-orange-50/85 p-3">
+        <div className="space-y-2 rounded-md border border-copper-300/85 bg-copper-50/85 p-3">
           <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
             Highest-risk sections
           </p>

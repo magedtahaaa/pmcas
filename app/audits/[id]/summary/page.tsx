@@ -249,7 +249,7 @@ export default async function AuditSummaryPage({
 
       <ExperimentRoadmapPreview experiments={report.experimentPreview} />
 
-      <Card className="border-s-4 border-s-cyan-600 border-cyan-300/85 bg-cyan-50/80">
+      <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
         <CardHeader>
           <CardTitle>Suggested next action</CardTitle>
         </CardHeader>

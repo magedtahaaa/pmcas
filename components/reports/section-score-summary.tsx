@@ -41,7 +41,7 @@ export function SectionScoreSummary({
             return (
               <article
                 key={section.id}
-                className="rounded-lg border border-cyan-300/85 bg-cyan-50/80 p-4 shadow-sm shadow-slate-950/5"
+                className="rounded-lg border border-teal-300/85 bg-teal-50/80 p-4 shadow-sm shadow-slate-950/5"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0 space-y-2">

@@ -313,23 +313,23 @@ function buildStylesXml() {
 <fonts count="4">\
 <font><sz val="11"/><name val="Calibri"/></font>\
 <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>\
-<font><b/><sz val="16"/><color rgb="FF0F172A"/><name val="Calibri"/></font>\
-<font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>\
+<font><b/><sz val="16"/><color rgb="FF13272E"/><name val="Calibri"/></font>\
+<font><b/><sz val="11"/><color rgb="FF13272E"/><name val="Calibri"/></font>\
 </fonts>\
 <fills count="9">\
 <fill><patternFill patternType="none"/></fill>\
 <fill><patternFill patternType="gray125"/></fill>\
-<fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/><bgColor indexed="64"/></patternFill></fill>\
-<fill><patternFill patternType="solid"><fgColor rgb="FFE0F2FE"/><bgColor indexed="64"/></patternFill></fill>\
-<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>\
+<fill><patternFill patternType="solid"><fgColor rgb="FF13272E"/><bgColor indexed="64"/></patternFill></fill>\
+<fill><patternFill patternType="solid"><fgColor rgb="FFE8C69B"/><bgColor indexed="64"/></patternFill></fill>\
+<fill><patternFill patternType="solid"><fgColor rgb="FFF6F8F7"/><bgColor indexed="64"/></patternFill></fill>\
 <fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/><bgColor indexed="64"/></patternFill></fill>\
 <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>\
 <fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill>\
-<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>\
+<fill><patternFill patternType="solid"><fgColor rgb="FFE0EEEB"/><bgColor indexed="64"/></patternFill></fill>\
 </fills>\
 <borders count="2">\
 <border><left/><right/><top/><bottom/><diagonal/></border>\
-<border><left style="medium"><color rgb="FF666666"/></left><right style="medium"><color rgb="FF666666"/></right><top style="medium"><color rgb="FF666666"/></top><bottom style="medium"><color rgb="FF666666"/></bottom><diagonal/></border>\
+<border><left style="medium"><color rgb="FF526966"/></left><right style="medium"><color rgb="FF526966"/></right><top style="medium"><color rgb="FF526966"/></top><bottom style="medium"><color rgb="FF526966"/></bottom><diagonal/></border>\
 </borders>\
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>\
 <cellXfs count="14">\

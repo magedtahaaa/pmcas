@@ -50,7 +50,7 @@ export function ExperimentsPreview({
           {experiments.map((experiment) => (
             <article
               key={experiment.id}
-              className="rounded-md border border-s-4 border-purple-300/85 border-s-purple-600 bg-purple-50/80 p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-purple-500/70 hover:bg-purple-100/65"
+              className="rounded-md border border-s-4 border-slate-300/85 border-s-slate-600 bg-slate-50/80 p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-slate-500/70 hover:bg-slate-100/65"
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 flex-1 space-y-4">

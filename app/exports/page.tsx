@@ -41,7 +41,7 @@ export default async function ExportsPage({
 
       {audits.length > 0 ? (
         <>
-          <Card className="border-sky-300/85 bg-sky-50/80">
+          <Card className="border-teal-300/85 bg-teal-50/80">
             <CardHeader>
               <CardTitle>Selected audit</CardTitle>
               <CardDescription>
@@ -79,7 +79,7 @@ export default async function ExportsPage({
             </CardContent>
           </Card>
 
-          <Card className="border-s-8 border-s-cyan-700 border-cyan-300/90 bg-cyan-50/85 shadow-sm shadow-cyan-900/10">
+          <Card className="border-s-8 border-s-teal-700 border-teal-300/90 bg-teal-50/85 shadow-sm shadow-teal-900/10">
             <CardHeader className="gap-2">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 space-y-2">
@@ -95,7 +95,7 @@ export default async function ExportsPage({
                   </CardDescription>
                 </div>
                 <span
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-cyan-300 bg-cyan-100 text-cyan-900"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-teal-300 bg-teal-100 text-teal-900"
                   aria-hidden="true"
                 >
                   ⬇️
@@ -103,7 +103,7 @@ export default async function ExportsPage({
               </div>
             </CardHeader>
             <CardContent className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-              <div className="space-y-3 rounded-md border border-cyan-300/85 bg-background/90 p-4">
+              <div className="space-y-3 rounded-md border border-teal-300/85 bg-background/90 p-4">
                 <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                   Best for audit review and sharing
                 </p>
@@ -121,7 +121,7 @@ export default async function ExportsPage({
                   multiple sheets, report metadata blocks, readable sections, filters, frozen table
                   headers, and wrapped long text for internal or client-facing review.
                 </p>
-                <div className="space-y-2 border-t border-cyan-100 pt-3">
+                <div className="space-y-2 border-t border-teal-100 pt-3">
                   <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                     Default workbook formatting
                   </p>
@@ -171,7 +171,7 @@ export default async function ExportsPage({
               {AUDIT_XLSX_REPORT_DEFINITIONS.map((definition) => (
                 <Card
                   key={definition.downloadType}
-                  className="border-s-4 border-s-cyan-700 border-cyan-300/85 bg-cyan-50/80"
+                  className="border-s-4 border-s-teal-700 border-teal-300/85 bg-teal-50/80"
                 >
                   <CardHeader className="gap-2">
                     <div className="flex items-start justify-between gap-3">
@@ -180,7 +180,7 @@ export default async function ExportsPage({
                         <CardDescription>{definition.description}</CardDescription>
                       </div>
                       <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-cyan-300 bg-cyan-100 text-cyan-900"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-teal-300 bg-teal-100 text-teal-900"
                         aria-hidden="true"
                       >
                         ⬇️
@@ -188,7 +188,7 @@ export default async function ExportsPage({
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="space-y-2 rounded-md border border-cyan-300/85 bg-background/90 p-3">
+                    <div className="space-y-2 rounded-md border border-teal-300/85 bg-background/90 p-3">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                         Includes
                       </p>
@@ -201,7 +201,7 @@ export default async function ExportsPage({
                       </div>
                     </div>
 
-                    <div className="rounded-md border border-cyan-300/85 bg-background/90 p-3">
+                    <div className="rounded-md border border-teal-300/85 bg-background/90 p-3">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                         Format
                       </p>

@@ -65,7 +65,7 @@ export default async function AuditDataIntakePage({
         }
       />
 
-      <Card className="border-s-4 border-s-cyan-600 border-cyan-300/85 bg-cyan-50/80">
+      <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
         <CardContent className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
           <ContextItem label="Brand" value={audit.brand.name} />
           <ContextItem label="Audit" value={audit.title} />
@@ -87,7 +87,7 @@ export default async function AuditDataIntakePage({
         />
       </section>
 
-      <Card className="border-s-4 border-s-cyan-600 border-cyan-300/85 bg-cyan-50/80">
+      <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
         <CardHeader>
           <CardTitle>Mapping QA summary</CardTitle>
           <p className="text-sm leading-6 text-muted-foreground">
@@ -148,7 +148,7 @@ export default async function AuditDataIntakePage({
                   className={cn(
                     "rounded-md border px-3 py-2 text-sm font-medium",
                     index === 0
-                      ? "border-cyan-400 bg-cyan-100 text-cyan-950"
+                      ? "border-teal-400 bg-teal-100 text-teal-950"
                       : "border-slate-300 bg-background text-slate-800",
                   )}
                 >
@@ -170,7 +170,7 @@ export default async function AuditDataIntakePage({
 
 function ContextItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-cyan-300/80 bg-background/90 p-4">
+    <div className="rounded-md border border-teal-300/80 bg-background/90 p-4">
       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">{label}</p>
       <p className="mt-2 break-words text-sm font-semibold leading-6 text-foreground">{value}</p>
     </div>
@@ -187,7 +187,7 @@ function IntakeMetricCard({
   helper: string;
 }) {
   return (
-    <Card className="border-s-4 border-s-cyan-600 border-cyan-300/85 bg-cyan-50/80">
+    <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
       <CardContent className="p-4">
         <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">{label}</p>
         <p className="mt-2 break-words text-2xl font-semibold tracking-normal text-foreground">

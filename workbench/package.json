@@ -1,0 +1,36 @@
+{
+  "name": "pmcas-workbench",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../.env server.ts",
+    "start": "node --env-file-if-exists=../.env server.ts --production",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/pmcas.test.ts tests/localization.test.ts tests/security.test.ts",
+    "test:postgres": "node tests/run-postgres-tests.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "3.7.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "express": "^4.21.2",
+    "lucide-react": "^0.546.0",
+    "pg": "8.23.1",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "recharts": "^3.11.3",
+    "vite": "^8.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "6.0.3"
+  }
+}

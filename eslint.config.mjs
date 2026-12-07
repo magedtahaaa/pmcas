@@ -10,6 +10,7 @@ export default defineConfig([
     ".pnpm-store/**",
     ".tools/**",
     "out/**",
+    "workbench/**",
     "build/**",
     "next-env.d.ts",
   ]),

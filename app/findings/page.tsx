@@ -60,7 +60,7 @@ export default async function FindingsPage({
         <FindingCounter icon={XCircle} label="Dismissed" value={counts.dismissed} />
       </section>
 
-      <Card className="border-orange-300/85 bg-orange-50/80">
+      <Card className="border-copper-300/85 bg-copper-50/80">
         <CardHeader>
           <CardTitle>Filters</CardTitle>
         </CardHeader>
@@ -128,7 +128,7 @@ export default async function FindingsPage({
         </CardContent>
       </Card>
 
-      <Card className="border-orange-300/85 bg-orange-50/80">
+      <Card className="border-copper-300/85 bg-copper-50/80">
         <CardHeader>
           <CardTitle>Findings workflow</CardTitle>
         </CardHeader>
@@ -208,9 +208,9 @@ function FindingCounter({
   value: number;
 }) {
   return (
-    <Card className="border-orange-300/85 bg-orange-50/80 transition-colors hover:border-orange-500/70">
+    <Card className="border-copper-300/85 bg-copper-50/80 transition-colors hover:border-copper-500/70">
       <CardContent className="flex items-center gap-4 p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-orange-300 bg-orange-100 text-orange-950">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-copper-300 bg-copper-100 text-copper-950">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>

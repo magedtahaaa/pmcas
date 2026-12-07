@@ -73,7 +73,7 @@ export default async function RecommendationsPage({
         <RecommendationCounter icon={XCircle} label="Dismissed" value={counts.dismissed} />
       </section>
 
-      <Card className="border-emerald-300/85 bg-emerald-50/80">
+      <Card className="border-teal-300/85 bg-teal-50/80">
         <CardHeader>
           <CardTitle>Filters</CardTitle>
         </CardHeader>
@@ -141,7 +141,7 @@ export default async function RecommendationsPage({
         </CardContent>
       </Card>
 
-      <Card className="border-emerald-300/85 bg-emerald-50/80">
+      <Card className="border-teal-300/85 bg-teal-50/80">
         <CardHeader>
           <CardTitle>Recommendations workflow</CardTitle>
         </CardHeader>
@@ -237,9 +237,9 @@ function RecommendationCounter({
   value: number;
 }) {
   return (
-    <Card className="border-emerald-300/85 bg-emerald-50/80 transition-colors hover:border-emerald-500/70">
+    <Card className="border-teal-300/85 bg-teal-50/80 transition-colors hover:border-teal-500/70">
       <CardContent className="flex items-center gap-4 p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-emerald-300 bg-emerald-100 text-emerald-900">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-teal-300 bg-teal-100 text-teal-900">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>

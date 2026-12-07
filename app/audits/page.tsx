@@ -40,7 +40,7 @@ export default async function AuditsPage() {
           tone="audits"
         />
       ) : (
-        <Card className="border-cyan-300/85 bg-cyan-50/80">
+        <Card className="border-teal-300/85 bg-teal-50/80">
           <CardHeader>
             <CardTitle>Audit workspaces</CardTitle>
             <CardDescription>

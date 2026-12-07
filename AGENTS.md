@@ -270,3 +270,13 @@ Exports should use stable column names and should not require users to clean dat
 - Preserve export compatibility whenever changing audit, finding, recommendation, or experiment fields.
 - When adding new audit rules, make the rule output explainable and editable.
 - When adding new data import behavior, keep raw imported rows available for traceability.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

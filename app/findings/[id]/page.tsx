@@ -301,7 +301,7 @@ function PriorityBadge({ priority }: { priority: string }) {
   const variant =
     priority === "CRITICAL" ? "danger" : priority === "LOW" ? "neutral" : "warning";
   const className =
-    priority === "HIGH" ? "border-blue-200 bg-blue-50 text-blue-700" : undefined;
+    priority === "HIGH" ? "border-teal-200 bg-teal-50 text-teal-700" : undefined;
 
   return (
     <Badge variant={variant} className={className}>

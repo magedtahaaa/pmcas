@@ -431,3 +431,9 @@ model Export {
   @@index([exportType])
   @@index([exportedAt])
 }
+
+model WorkbenchState {
+  id        String   @id
+  state     Json
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+}

@@ -49,7 +49,7 @@ export default async function BrandsPage() {
           tone="brands"
         />
       ) : (
-        <Card className="border-indigo-300/80 bg-indigo-50/80">
+        <Card className="border-teal-300/80 bg-teal-50/80">
           <CardHeader className="gap-1">
             <CardTitle>Client profiles</CardTitle>
             <p className="text-sm leading-6 text-muted-foreground">
@@ -71,7 +71,7 @@ export default async function BrandsPage() {
 
 function BrandListCard({ brand }: { brand: BrandListItem }) {
   return (
-    <article className="rounded-md border border-s-4 border-indigo-300/80 border-s-indigo-600 bg-indigo-50/80 p-5 shadow-sm shadow-slate-950/5 transition-colors hover:border-indigo-500/70 hover:bg-indigo-100/65">
+    <article className="rounded-md border border-s-4 border-teal-300/80 border-s-teal-600 bg-teal-50/80 p-5 shadow-sm shadow-slate-950/5 transition-colors hover:border-teal-500/70 hover:bg-teal-100/65">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1 space-y-4">
           <div className="space-y-2">

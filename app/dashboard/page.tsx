@@ -110,7 +110,7 @@ export default async function DashboardPage() {
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <Card className="border-cyan-300/85 bg-cyan-50/80">
+        <Card className="border-teal-300/85 bg-teal-50/80">
           <CardHeader>
             <CardTitle>Section score preview</CardTitle>
             {sectionScorePreview ? (
@@ -133,7 +133,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-cyan-300/85 bg-cyan-50/80">
+        <Card className="border-teal-300/85 bg-teal-50/80">
           <CardHeader>
             <CardTitle>Recent audit activity</CardTitle>
             <CardDescription>Newest audits across all brands.</CardDescription>
@@ -200,7 +200,7 @@ export default async function DashboardPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <Card className="border-blue-300/80 bg-blue-50/80">
+        <Card className="border-teal-300/80 bg-teal-50/80">
           <CardHeader>
             <CardTitle>Quick actions</CardTitle>
             <CardDescription>Common dashboard shortcuts.</CardDescription>
@@ -231,7 +231,7 @@ export default async function DashboardPage() {
         </Card>
 
         {dashboard.latestBrandActivity.length > 0 ? (
-          <Card className="border-indigo-300/80 bg-indigo-50/80">
+          <Card className="border-teal-300/80 bg-teal-50/80">
             <CardHeader>
               <CardTitle>Latest brand activity</CardTitle>
               <CardDescription>Recently updated brand profiles.</CardDescription>

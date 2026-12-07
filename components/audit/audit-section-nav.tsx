@@ -66,8 +66,8 @@ export function AuditSectionNav({
   }
 
   return (
-    <Card className="border-cyan-300/85 bg-cyan-50/80 shadow-md shadow-slate-950/5">
-      <CardHeader className="border-b border-cyan-300/85 bg-cyan-100/60 p-4">
+    <Card className="border-teal-300/85 bg-teal-50/80 shadow-md shadow-slate-950/5">
+      <CardHeader className="border-b border-teal-300/85 bg-teal-100/60 p-4">
         <CardTitle>Sections</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 p-3">

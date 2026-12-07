@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
   AlertTriangle,
   Building2,
   ClipboardCheck,
@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 
+import pmcasIcon from "@/app/icon.png";
 import { cn } from "@/lib/utils";
 
 const navigationGroups = [
@@ -56,10 +57,10 @@ export function Sidebar({
   const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
-    <aside className="border-e border-border/80 bg-card md:sticky md:top-0 md:flex md:h-screen md:flex-col md:self-start md:overflow-hidden">
+    <aside className="pmcas-sidebar border-e border-sidebar-border md:sticky md:top-0 md:flex md:h-screen md:flex-col md:self-start md:overflow-hidden">
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center border-b border-border/80 px-5",
+          "flex h-16 shrink-0 items-center border-b border-sidebar-border px-5",
           isCollapsed && "md:justify-center md:px-3",
         )}
       >
@@ -68,23 +69,21 @@ export function Sidebar({
           className={cn("flex min-w-0 items-center gap-3", isCollapsed && "md:justify-center")}
           aria-label="PMCAS dashboard"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm shadow-primary/20">
-            <BarChart3 className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <Image src={pmcasIcon} alt="" width={36} height={36} className="shrink-0 rounded-md ring-1 ring-sidebar-border" />
           <span className={cn("min-w-0", isCollapsed && "md:sr-only")}>
             <span className="block text-sm font-semibold">PMCAS</span>
-            <span className="block truncate text-xs text-muted-foreground">Audit system</span>
+            <span className="block truncate text-xs text-sidebar-muted">Audit system</span>
           </span>
         </Link>
       </div>
 
-      <div className="border-b border-border/80 px-3 py-3 max-md:hidden">
+      <div className="border-b border-sidebar-border px-3 py-3 max-md:hidden">
         <button
           type="button"
           onClick={onToggle}
           aria-label={isCollapsed ? "Expand sidebar navigation" : "Collapse sidebar navigation"}
           className={cn(
-            "flex w-full items-center gap-3 rounded-md border border-border/80 bg-background px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex w-full items-center gap-3 rounded-md border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand",
             isCollapsed && "justify-center px-2",
           )}
         >
@@ -104,11 +103,11 @@ export function Sidebar({
         {navigationGroups.map((group, groupIndex) => (
           <div key={group.label} className="contents md:block">
             {groupIndex > 0 && isCollapsed ? (
-              <div className="mx-auto my-3 hidden h-px w-8 bg-border/80 md:block" aria-hidden="true" />
+              <div className="mx-auto my-3 hidden h-px w-8 bg-sidebar-border md:block" aria-hidden="true" />
             ) : null}
             <p
               className={cn(
-                "hidden px-3 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-normal text-muted-foreground md:block",
+                "hidden px-3 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-normal text-sidebar-muted md:block",
                 groupIndex === 0 && "md:pt-1",
                 isCollapsed && "md:sr-only",
               )}
@@ -127,10 +126,11 @@ export function Sidebar({
                     href={item.href}
                     title={isCollapsed ? item.name : undefined}
                     aria-label={isCollapsed ? item.name : undefined}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex min-w-max items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-w-0",
+                      "flex min-w-max items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand md:min-w-0",
                       isActive &&
-                        "border-primary/60 bg-primary/15 text-primary shadow-sm shadow-primary/15 ring-1 ring-primary/15",
+                        "border-sidebar-border border-s-copper-400 bg-sidebar-hover text-sand hover:text-sand",
                       isCollapsed && "md:justify-center md:px-2",
                     )}
                   >

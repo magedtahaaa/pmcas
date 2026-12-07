@@ -73,7 +73,7 @@ export default async function ExperimentsPage({
         <ExperimentCounter icon={XCircle} label="Rejected" value={counts.rejected} />
       </section>
 
-      <Card className="border-purple-300/85 bg-purple-50/80">
+      <Card className="border-slate-300/85 bg-slate-50/80">
         <CardHeader>
           <CardTitle>Filters</CardTitle>
         </CardHeader>
@@ -142,7 +142,7 @@ export default async function ExperimentsPage({
         </CardContent>
       </Card>
 
-      <Card className="border-purple-300/85 bg-purple-50/80">
+      <Card className="border-slate-300/85 bg-slate-50/80">
         <CardHeader>
           <CardTitle>Experiments workflow</CardTitle>
         </CardHeader>
@@ -243,9 +243,9 @@ function ExperimentCounter({
   value: number;
 }) {
   return (
-    <Card className="border-purple-300/85 bg-purple-50/80 transition-colors hover:border-purple-500/70">
+    <Card className="border-slate-300/85 bg-slate-50/80 transition-colors hover:border-slate-500/70">
       <CardContent className="flex items-center gap-4 p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-purple-300 bg-purple-100 text-purple-900">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 text-slate-900">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>

@@ -37,7 +37,7 @@ function PriorityBadge({ priority }: { priority: string }) {
   const variant =
     priority === "CRITICAL" ? "danger" : priority === "LOW" ? "neutral" : "warning";
   const className =
-    priority === "HIGH" ? "border-orange-500/60 bg-orange-100 text-orange-950" : undefined;
+    priority === "HIGH" ? "border-copper-500/60 bg-copper-100 text-copper-950" : undefined;
 
   return (
     <Badge variant={variant} className={className}>
@@ -66,7 +66,7 @@ export function RecommendationsPreview({
             return (
               <article
                 key={recommendation.id}
-                className="rounded-md border border-s-4 border-emerald-300/85 border-s-emerald-600 bg-emerald-50/80 p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-emerald-500/70 hover:bg-emerald-100/65"
+                className="rounded-md border border-s-4 border-teal-300/85 border-s-teal-600 bg-teal-50/80 p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-teal-500/70 hover:bg-teal-100/65"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0 flex-1 space-y-4">

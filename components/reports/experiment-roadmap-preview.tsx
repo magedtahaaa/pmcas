@@ -42,7 +42,7 @@ export function ExperimentRoadmapPreview({
   experiments: ExperimentRoadmapItem[];
 }) {
   return (
-    <Card className="border-s-4 border-s-purple-600 border-purple-300/85 bg-purple-50/80">
+    <Card className="border-s-4 border-s-slate-600 border-slate-300/85 bg-slate-50/80">
       <CardHeader>
         <CardTitle>Experiment roadmap preview</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -55,7 +55,7 @@ export function ExperimentRoadmapPreview({
             {experiments.map((experiment) => (
               <article
                 key={experiment.id}
-                className="rounded-md border border-purple-300/85 bg-background/90 p-4 shadow-sm shadow-slate-950/5"
+                className="rounded-md border border-slate-300/85 bg-background/90 p-4 shadow-sm shadow-slate-950/5"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0 flex-1 space-y-4">

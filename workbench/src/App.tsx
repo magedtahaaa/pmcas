@@ -1,0 +1,591 @@
+import { PublicSite } from './client/screens/PublicSite.tsx';
+import { PortalScreen } from './client/screens/PortalScreen.tsx';
+import { setTranslationLocale, translate } from './client/localize.ts';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  BarChart3,
+  ClipboardCheck,
+  Database,
+  FileText,
+  FolderKanban,
+  Languages,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  X,
+} from 'lucide-react';
+import { apiFetch, setAuthToken } from './client/api.ts';
+import { Locale, t } from './client/i18n.ts';
+import { AuditsScreen } from './client/screens/AuditsScreen.tsx';
+import { DataImportsScreen } from './client/screens/DataImportsScreen.tsx';
+import { FindingsScreen } from './client/screens/FindingsScreen.tsx';
+import { OverviewScreen } from './client/screens/OverviewScreen.tsx';
+import { ReportsScreen } from './client/screens/ReportsScreen.tsx';
+import { SignInScreen } from './client/screens/SignInScreen.tsx';
+import { WorkspaceSettingsScreen } from './client/screens/WorkspaceSettingsScreen.tsx';
+import { AuthorizedWorkspaceEntry, WorkspacesScreen } from './client/screens/WorkspacesScreen.tsx';
+import { Role, User } from './shared/types.ts';
+
+type ParsedRoute =
+  | { view: 'sign-in' }
+  | { view: 'workspaces' }
+  | { view: 'workspace-settings'; workspaceId: string }
+  | {
+      view: 'client-overview' | 'client-data' | 'client-audits' | 'client-findings' | 'client-reports';
+      clientId: string;
+    };
+
+function parsePath(pathname: string): ParsedRoute {
+  if (pathname === '/sign-in') return { view: 'sign-in' };
+  if (pathname === '/workspaces' || pathname === '/') return { view: 'workspaces' };
+
+  const wsMatch = pathname.match(/^\/workspaces\/([^/]+)\/settings$/);
+  if (wsMatch) {
+    return { view: 'workspace-settings', workspaceId: decodeURIComponent(wsMatch[1]) };
+  }
+
+  const clientMatch = pathname.match(/^\/clients\/([^/]+)\/(overview|data|audits|findings|reports)$/);
+  if (clientMatch) {
+    const clientId = decodeURIComponent(clientMatch[1]);
+    const tab = clientMatch[2];
+    return { view: `client-${tab}` as ParsedRoute['view'] & `client-${string}`, clientId } as ParsedRoute;
+  }
+
+  return { view: 'workspaces' };
+}
+
+export default function App() {
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [workspaces, setWorkspaces] = useState<AuthorizedWorkspaceEntry[]>([]);
+  const [storageMode, setStorageMode] = useState<'synthetic_preview' | 'postgres_durable'>('synthetic_preview');
+  const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/sign-in');
+  const [activeClientId, setActiveClientId] = useState<string | null>(null);
+  const [locale, setLocale] = useState<Locale>(() => localStorage.getItem('pmcas-locale') === 'en' ? 'en' : 'ar');
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('pmcas-theme') === 'dark');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+
+  setTranslationLocale(locale);
+
+  useEffect(() => {
+    localStorage.setItem('pmcas-locale', locale);
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    localStorage.setItem('pmcas-theme', darkMode ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', darkMode);
+  }, [darkMode]);
+
+  const navigate = useCallback((nextPath: string) => {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setPathname(new URL(nextPath, window.location.origin).pathname);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setMobileMenuOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      setPathname(window.location.pathname || '/workspaces');
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') {
+        const trigger = document.querySelector<HTMLButtonElement>('[aria-controls="workbench-sidebar"]');
+        const controls = [trigger, ...document.querySelectorAll<HTMLElement>('#workbench-sidebar button:not(:disabled), #workbench-sidebar select')].filter(Boolean) as HTMLElement[];
+        event.preventDefault();
+        const current = controls.indexOf(document.activeElement as HTMLElement);
+        const next = event.shiftKey
+          ? (current - 1 + controls.length) % controls.length
+          : (current + 1) % controls.length;
+        controls[next]?.focus();
+      }
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+        document.querySelector<HTMLButtonElement>('[aria-controls="workbench-sidebar"]')?.focus();
+      }
+    };
+    const media = window.matchMedia('(min-width: 1024px)');
+    const closeDesktopMenu = () => { if (media.matches) setMobileMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    media.addEventListener('change', closeDesktopMenu);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+      media.removeEventListener('change', closeDesktopMenu);
+    };
+  }, [mobileMenuOpen]);
+
+  const loadWorkspaces = useCallback(async () => {
+    const res = await apiFetch<{
+      workspaces: AuthorizedWorkspaceEntry[];
+      storageMode: 'synthetic_preview' | 'postgres_durable';
+    }>('/api/workspaces');
+    setWorkspaces(res.workspaces);
+    setStorageMode(res.storageMode);
+    return res.workspaces;
+  }, []);
+
+  const handleAuthenticated = async (signedInUser: User, token?: string) => {
+    setAuthToken(token ?? null);
+    setUser(signedInUser);
+    if (signedInUser.accountType === 'client') {
+      setSessionNotice(null);
+      navigate('/portal');
+      return;
+    }
+    const list = await loadWorkspaces();
+    setSessionNotice(null);
+    const firstClient = list.flatMap((w) => w.clients)[0];
+    if (firstClient) {
+      setActiveClientId(firstClient.id);
+      navigate(`/clients/${encodeURIComponent(firstClient.reference ?? firstClient.id)}/overview`);
+    } else {
+      setActiveClientId(null);
+      navigate('/workspaces');
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const session = await apiFetch<{ user: User }>('/api/auth/me');
+        if (cancelled) return;
+        setUser(session.user);
+        if (session.user.accountType === 'client') {
+          if (window.location.pathname === '/sign-in') navigate('/portal');
+          return;
+        }
+        const list = await loadWorkspaces();
+        if (cancelled) return;
+        if (window.location.pathname === '/sign-in') {
+          const first = list.flatMap((entry) => entry.clients)[0];
+          navigate(first ? '/clients/' + encodeURIComponent(first.reference ?? first.id) + '/overview' : '/workspaces');
+        }
+      } catch {
+        // A missing or expired session shows the sign-in form.
+      } finally {
+        if (!cancelled) setCheckingSession(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loadWorkspaces, navigate]);
+
+  const handleSignOut = async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' });
+    } catch (error) {
+      setSessionNotice(error instanceof Error ? error.message : 'Unable to sign out.');
+      return;
+    }
+    setAuthToken(null);
+    setUser(null);
+    setWorkspaces([]);
+    setActiveClientId(null);
+    navigate('/');
+  };
+
+  const handleSelectClient = (clientId: string, subView: 'overview' | 'data' | 'audits' | 'findings' | 'reports' = 'overview') => {
+    // Clearing prior client data happens cleanly via key={clientId} and state reset on clientId change
+    setActiveClientId(clientId);
+    const reference = workspaces.flatMap((entry) => entry.clients).find((client) => client.id === clientId)?.reference ?? clientId;
+    navigate(`/clients/${encodeURIComponent(reference)}/${subView}`);
+  };
+
+  const allAuthorizedClients = useMemo(
+    () => workspaces.flatMap((w) => w.clients),
+    [workspaces]
+  );
+
+  const adminWorkspace = useMemo(
+    () => workspaces.find((w) => w.isWorkspaceAdmin)?.workspace ?? null,
+    [workspaces]
+  );
+
+  const route = useMemo(() => {
+    const parsed = parsePath(pathname);
+    if ('clientId' in parsed) {
+      const match = allAuthorizedClients.find((client) => client.id === parsed.clientId || client.reference === parsed.clientId);
+      if (match) return { ...parsed, clientId: match.id };
+    }
+    return parsed;
+  }, [pathname, allAuthorizedClients]);
+
+  // Keep activeClientId synced when navigating directly to a client URL
+  useEffect(() => {
+    if ('clientId' in route && route.clientId !== activeClientId) {
+      setActiveClientId(route.clientId);
+    }
+  }, [route, activeClientId]);
+
+  const currentClient = useMemo(
+    () => allAuthorizedClients.find((c) => c.id === activeClientId) ?? null,
+    [allAuthorizedClients, activeClientId]
+  );
+
+  const currentRole: Role = currentClient?.role ?? 'viewer';
+
+  if (checkingSession) return <main className="p-8" role="status">{translate("Opening PMCAS…")}</main>;
+
+  const publicPage = pathname === '/' ? 'home' : pathname === '/pricing' ? 'pricing' : pathname === '/sign-up' ? 'signup' : null;
+  if (publicPage) {
+    return <PublicSite key={publicPage} page={publicPage} locale={locale}
+      onLocale={() => setLocale((value) => value === 'ar' ? 'en' : 'ar')}
+      navigate={(path) => navigate(user?.accountType === 'client' && path === '/workspaces' ? '/portal' : path)}
+      onAuthenticated={handleAuthenticated} signedIn={!!user} />;
+  }
+  if (user?.accountType === 'client') {
+    return <PortalScreen user={user} pathname={pathname.startsWith('/portal') ? pathname : '/portal'}
+      locale={locale} onLocale={() => setLocale((value) => value === 'ar' ? 'en' : 'ar')}
+      navigate={navigate} onSignOut={() => void handleSignOut()} />;
+  }
+
+  if (!user) {
+    return (
+      <div>
+        <button
+          type="button"
+          className="fixed top-4 end-4 z-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          onClick={() => setLocale((current) => current === 'ar' ? 'en' : 'ar')}
+        >
+          {locale === 'ar' ? 'English' : 'العربية'}
+        </button>
+        <a href="/" onClick={(event) => { event.preventDefault(); navigate('/'); }} className="fixed top-4 start-4 z-10 text-sm underline">{locale === 'ar' ? 'الصفحة الرئيسية' : 'Home'}</a>
+        <SignInScreen
+          onAuthenticated={handleAuthenticated}
+          sessionNotice={sessionNotice}
+        />
+      </div>
+    );
+  }
+
+  const clientScopedId = 'clientId' in route ? route.clientId : activeClientId;
+  const scopedClientEntry = allAuthorizedClients.find((c) => c.id === clientScopedId) ?? null;
+
+  const navItems = [
+    {
+      id: 'overview',
+      label: t(locale, 'navOverview'),
+      icon: BarChart3,
+      disabled: !clientScopedId,
+      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'overview'),
+      active: route.view === 'client-overview',
+    },
+    {
+      id: 'data',
+      label: t(locale, 'navData'),
+      icon: Database,
+      disabled: !clientScopedId,
+      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'data'),
+      active: route.view === 'client-data',
+    },
+    {
+      id: 'audits',
+      label: t(locale, 'navAudits'),
+      icon: ClipboardCheck,
+      disabled: !clientScopedId,
+      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'audits'),
+      active: route.view === 'client-audits',
+    },
+    {
+      id: 'findings',
+      label: t(locale, 'navFindings'),
+      icon: AlertTriangle,
+      disabled: !clientScopedId,
+      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'findings'),
+      active: route.view === 'client-findings',
+    },
+    {
+      id: 'reports',
+      label: t(locale, 'navReports'),
+      icon: FileText,
+      disabled: !clientScopedId,
+      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'reports'),
+      active: route.view === 'client-reports',
+    },
+    {
+      id: 'workspaces',
+      label: t(locale, 'navWorkspaces'),
+      icon: FolderKanban,
+      disabled: false,
+      onClick: () => navigate('/workspaces'),
+      active: route.view === 'workspaces',
+    },
+    ...(adminWorkspace
+      ? [
+          {
+            id: 'settings',
+            label: t(locale, 'navSettings'),
+            icon: Settings,
+            disabled: false,
+            onClick: () => navigate(`/workspaces/${encodeURIComponent(adminWorkspace.id)}/settings`),
+            active: route.view === 'workspace-settings',
+          },
+        ]
+      : []),
+  ];
+
+  const renderScreen = () => {
+    if (route.view === 'workspaces') {
+      return (
+        <WorkspacesScreen
+          workspaces={workspaces}
+          activeClientId={activeClientId}
+          onSelectClient={(id) => handleSelectClient(id, 'overview')}
+          onOpenSettings={(wsId) => navigate(`/workspaces/${encodeURIComponent(wsId)}/settings`)}
+        />
+      );
+    }
+
+    if (route.view === 'workspace-settings') {
+      return (
+        <WorkspaceSettingsScreen
+          workspaceId={route.workspaceId}
+          onClientCreated={() => void loadWorkspaces()}
+        />
+      );
+    }
+
+    if ('clientId' in route) {
+      // Force fresh mount when switching clients so zero stale data leaks across client transitions (AC-01)
+      const cid = route.clientId;
+      if (route.view === 'client-overview') {
+        return (
+          <OverviewScreen
+            key={cid}
+            clientId={cid}
+            locale={locale}
+            onNavigateToAudits={() => handleSelectClient(cid, 'audits')}
+          />
+        );
+      }
+      if (route.view === 'client-data') {
+        return <DataImportsScreen key={cid} clientId={cid} role={currentRole} />;
+      }
+      if (route.view === 'client-audits') {
+        return (
+          <AuditsScreen
+            key={cid}
+            clientId={cid}
+            role={currentRole}
+            onViewFindings={() => handleSelectClient(cid, 'findings')}
+          />
+        );
+      }
+      if (route.view === 'client-findings') {
+        return <FindingsScreen key={cid} clientId={cid} role={currentRole} />;
+      }
+      if (route.view === 'client-reports') {
+        return <ReportsScreen key={cid} clientId={cid} role={currentRole} />;
+      }
+    }
+
+    return null;
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+      {/* 3-Zone Top Bar Contract */}
+      <header className="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-3 lg:gap-8 sticky top-0 z-30">
+        {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            aria-label={translate("Toggle navigation menu")}
+            aria-controls="workbench-sidebar"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="lg:hidden p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            {translate(mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />)}
+          </button>
+          <a
+            href="/workspaces"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/workspaces');
+            }}
+            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
+          >
+            <img src="/brand/pmcas-icon.png" alt="" width={32} height={32} className="shrink-0" />
+            {translate("PMCAS")}</a>
+        </div>
+
+        {/* Zone 2: Concise single-line navigation links */}
+        <nav aria-label={translate("Primary sections")} className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-400">
+          <button
+            type="button"
+            onClick={() => navigate('/workspaces')}
+            className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {translate(t(locale, 'navWorkspaces'))}
+          </button>
+          {clientScopedId && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleSelectClient(clientScopedId, 'overview')}
+                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {translate(t(locale, 'navOverview'))}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectClient(clientScopedId, 'data')}
+                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {translate(t(locale, 'navData'))}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectClient(clientScopedId, 'audits')}
+                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {translate(t(locale, 'navAudits'))}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectClient(clientScopedId, 'reports')}
+                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {translate(t(locale, 'navReports'))}
+              </button>
+            </>
+          )}
+        </nav>
+
+        {/* Zone 3: Primary Action */}
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {translate(t(locale, 'signOut'))}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Workspace Frame: Sidebar + Content Viewport */}
+      <div className="flex-1 flex relative">
+        {mobileMenuOpen && (
+          <button
+            type="button"
+            aria-label={translate('Close navigation menu')}
+            onClick={() => setMobileMenuOpen(false)}
+            className="pmcas-menu-backdrop fixed inset-x-0 top-14 bottom-0 z-10 lg:hidden"
+          />
+        )}
+        {/* Sidebar */}
+        <aside
+          id="workbench-sidebar"
+          className={`${
+            mobileMenuOpen ? 'fixed inset-y-14 start-0 z-20 flex shadow-lg' : 'hidden'
+          } pmcas-sidebar lg:static lg:flex lg:shadow-none w-64 shrink-0 flex-col justify-between gap-6 border-e border-sidebar-border p-4 overflow-y-auto`}
+        >
+          <div className="space-y-6">
+            {/* Scoped Client Selector */}
+            <div>
+              <label htmlFor="sidebar-client" className="block text-xs font-medium text-sidebar-muted mb-1.5">
+                {translate(t(locale, 'clientScope'))}
+              </label>
+              <select
+                id="sidebar-client"
+                value={clientScopedId ?? ''}
+                onChange={(e) => {
+                  if (e.target.value) handleSelectClient(e.target.value, 'overview');
+                }}
+                className="w-full px-3 py-2 text-xs font-medium bg-sidebar-hover text-sidebar-text border border-sidebar-border rounded-md"
+              >
+                <option value="" disabled>
+                  {translate("Select client...")}</option>
+                {allAuthorizedClients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {translate(c.name)} ({translate(c.reportingCurrency)})
+                  </option>
+                ))}
+              </select>
+              {scopedClientEntry && (
+                <div className="mt-1.5 text-xs font-mono text-sidebar-muted">
+                  {translate(scopedClientEntry.reportingCurrency)} · {translate(scopedClientEntry.reportingTimezone)} · {translate(scopedClientEntry.role)}
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar Navigation */}
+            <nav aria-label={translate("Workspace navigation")} className="space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={item.disabled}
+                    onClick={item.onClick}
+                    aria-current={item.active ? 'page' : undefined}
+                    className="pmcas-sidebar-item w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] text-sm font-medium rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{translate(item.label)}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Operator Profile + RTL/Theme Utilities */}
+          <div className="pt-4 border-t border-sidebar-border space-y-3">
+            <div className="text-xs">
+              <div className="font-medium text-sidebar-text">{translate(user.name)}</div>
+              <div className="font-mono text-sidebar-muted truncate">{translate(user.email)}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLocale((l) => (l === 'en' ? 'ar' : 'en'))}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-xs font-medium border border-sidebar-border rounded-md hover:bg-sidebar-hover cursor-pointer"
+              >
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{translate(locale === 'en' ? 'AR (RTL)' : 'EN (LTR)')}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={translate("Toggle color theme")}
+                aria-pressed={darkMode}
+                onClick={() => setDarkMode((d) => !d)}
+                className="px-2.5 py-2 min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-sidebar-border rounded-md hover:bg-sidebar-hover cursor-pointer"
+              >
+                {translate(darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />)}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Viewport */}
+        <main inert={mobileMenuOpen} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1280px]">
+          {storageMode === 'synthetic_preview' && (
+            <div className="mb-6 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md text-xs text-amber-900 dark:text-amber-200 font-mono">
+              {translate(t(locale, 'syntheticBanner'))}
+            </div>
+          )}
+          {translate(renderScreen())}
+        </main>
+      </div>
+    </div>
+  );
+}
