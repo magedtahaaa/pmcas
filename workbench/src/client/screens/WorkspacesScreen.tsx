@@ -128,7 +128,7 @@ export function WorkspacesScreen({
                           className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
                             isCurrent
                               ? 'bg-primary text-on-primary hover:bg-primary-hover'
-                              : 'bg-primary text-on-primary hover:bg-primary-hover'
+                              : 'border border-slate-300 dark:border-slate-700 hover:border-primary hover:text-primary transition-colors'
                           }`}
                         >
                           <span>{translate(isCurrent ? 'Open current' : 'Select client')}</span>

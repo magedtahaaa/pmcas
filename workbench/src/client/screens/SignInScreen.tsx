@@ -1,6 +1,6 @@
 import { translate } from '../localize.ts';
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
 import { ApiError, apiFetch } from '../api.ts';
 import { User } from '../../shared/types.ts';
 
@@ -102,23 +102,28 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center px-4 py-12">
-      <div className="mx-auto grid w-full max-w-5xl items-stretch gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="pmcas-signin-intro flex flex-col justify-center rounded-xl p-6 sm:p-8 lg:p-10">
-          <div className="mb-7 flex items-center gap-3">
-            <img src="/brand/pmcas-icon.png" alt="" width={40} height={40} className="shrink-0 rounded-md ring-1 ring-sidebar-border" />
-            <span className="font-display text-sm font-semibold tracking-widest">{translate("PMCAS")}</span>
-          </div>
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight text-sand">
+      <div className="mx-auto grid w-full max-w-5xl items-center gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="pmcas-signin-intro flex flex-col justify-center rounded-xl p-7 sm:p-9 lg:p-11 min-h-[22rem]">
+          <a href="/" className="mb-8 inline-flex items-center gap-3 self-start">
+            <img src="/brand/pmcas-icon.png" alt="" width={36} height={36} className="pmcas-brand-icon shrink-0" />
+            <span className="font-display text-base font-semibold">{translate("PMCAS")}</span>
+          </a>
+          <h1 className="text-3xl sm:text-4xl font-semibold leading-tight text-[#f2f5f4]">
             {translate("Sign in to Audit Workbench")}
               </h1>
-          <span aria-hidden="true" className="mt-5 h-0.5 w-10 rounded-full bg-clay" />
-          <p className="mt-4 text-sm leading-relaxed text-sidebar-muted">
+          <span aria-hidden="true" className="mt-6 h-0.5 w-12 rounded-full bg-primary shadow-[0_0_14px_#f07a32]" />
+          <p className="mt-5 text-sm leading-relaxed text-[#9aa9a7]">
             {translate("Review campaign data, investigate conversion gaps, and share audit reports.")}
               </p>
+          <ul className="mt-8 space-y-3 text-sm text-[#d5dddb]">
+            {["Evidence behind every finding", "Draft findings you approve", "Reports pinned to their data"].map((line) => (
+              <li key={line} className="flex items-center gap-2.5"><CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{translate(line)}</li>
+            ))}
+          </ul>
         </div>
 
         <div className="min-w-0">
-          <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{translate('New to PMCAS?')} <a className="underline" href="/sign-up">{translate('Create a client account')}</a></p>
+          <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{translate('New to PMCAS?')} <a className="font-medium text-primary hover:underline" href="/sign-up">{translate('Create a client account')}</a></p>
           {error && (
             <div
               role="alert"
@@ -129,7 +134,7 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
           )}
 
           {/* Synthetic Preview Personas */}
-          {status?.demoMode && <section className="h-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6">
+          {status?.demoMode && <section className="mb-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-7">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
               <UserCheck className="h-4 w-4 text-teal-700 dark:text-teal-400" aria-hidden="true" />
               <h2>{translate("Demo accounts")}
@@ -157,7 +162,7 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
                     type="button"
                     disabled={busy}
                     onClick={() => handleDemoSignIn(p.id)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium bg-primary text-on-primary rounded-md hover:bg-primary-hover disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium border border-slate-300 dark:border-slate-700 rounded-md hover:border-primary hover:text-primary transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>{translate("Sign in")}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -171,7 +176,7 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
           </section>}
 
           {/* Standard Passcode / First-Run Admin Claim */}
-          <section className="h-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-6">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-7 space-y-6">
             <div>
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 <KeyRound className="h-4 w-4 text-slate-700 dark:text-slate-300" aria-hidden="true" />

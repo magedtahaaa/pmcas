@@ -64,7 +64,7 @@ export default function App() {
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/sign-in');
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const [locale, setLocale] = useState<Locale>(() => localStorage.getItem('pmcas-locale') === 'en' ? 'en' : 'ar');
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('pmcas-theme') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('pmcas-theme-v2') !== 'light');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
@@ -77,7 +77,7 @@ export default function App() {
   }, [locale]);
 
   useEffect(() => {
-    localStorage.setItem('pmcas-theme', darkMode ? 'dark' : 'light');
+    localStorage.setItem('pmcas-theme-v2', darkMode ? 'dark' : 'light');
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
@@ -401,7 +401,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* 3-Zone Top Bar Contract */}
-      <header className="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-3 lg:gap-8 sticky top-0 z-30">
+      <header className="pmcas-app-header h-14 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-3 lg:gap-8 sticky top-0 z-30">
         {/* Zone 1: Single-line Brand Wordmark */}
         <div className="flex items-center gap-3 shrink-0">
           <button
@@ -420,9 +420,9 @@ export default function App() {
               e.preventDefault();
               navigate('/workspaces');
             }}
-            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
           >
-            <img src="/brand/pmcas-icon.png" alt="" width={32} height={32} className="shrink-0" />
+            <img src="/brand/pmcas-icon.png" alt="" width={30} height={30} className="pmcas-brand-icon shrink-0" />
             {translate("PMCAS")}</a>
         </div>
 
@@ -474,7 +474,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-full hover:border-primary hover:text-primary whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             {translate(t(locale, 'signOut'))}
           </button>
@@ -496,7 +496,7 @@ export default function App() {
           id="workbench-sidebar"
           className={`${
             mobileMenuOpen ? 'fixed inset-y-14 start-0 z-20 flex shadow-lg' : 'hidden'
-          } pmcas-sidebar lg:static lg:flex lg:shadow-none w-64 shrink-0 flex-col justify-between gap-6 border-e border-sidebar-border p-4 overflow-y-auto`}
+          } pmcas-sidebar lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] lg:flex lg:shadow-none w-64 shrink-0 flex-col justify-between gap-6 border-e border-sidebar-border p-4 overflow-y-auto`}
         >
           <div className="space-y-6">
             {/* Scoped Client Selector */}

@@ -605,5 +605,8 @@
   "requires": "يتطلب",
   "this import is set to": "وهذا الاستيراد مضبوط على",
   "Setup code": "رمز الإعداد",
-  "Enter the setup code from the server configuration.": "أدخل رمز الإعداد الموجود في إعدادات الخادم."
+  "Enter the setup code from the server configuration.": "أدخل رمز الإعداد الموجود في إعدادات الخادم.",
+  "Evidence behind every finding": "دليل وراء كل نتيجة",
+  "Draft findings you approve": "نتائج مسودة أنت تعتمدها",
+  "Reports pinned to their data": "تقارير ثابتة على إصدار بياناتها"
 }
