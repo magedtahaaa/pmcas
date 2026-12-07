@@ -76,13 +76,16 @@ export function FindingsScreen({ clientId, role }: FindingsScreenProps) {
     return true;
   });
 
-  const selected = filtered.find((f) => f.id === selectedId) ?? filtered[0] ?? null;
+  // The edit form always belongs to selectedId. Never fall back to another finding while the form
+  // still holds the previous one's values, or a save would write them to the wrong record.
+  const selected = filtered.find((f) => f.id === selectedId) ?? null;
 
   useEffect(() => {
-    const next = filtered.find((finding) => finding.id === selectedId) ?? filtered[0];
+    if (!data || selected) return;
+    const next = filtered[0];
     setSelectedId(next?.id ?? '');
     if (next) syncForm(next);
-  }, [statusFilter, severityFilter, ruleFilter]);
+  }, [data, selected, statusFilter, severityFilter, ruleFilter]);
 
   const handleSelectFinding = (f: Finding) => {
     setSelectedId(f.id);
@@ -138,7 +141,7 @@ export function FindingsScreen({ clientId, role }: FindingsScreenProps) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          {translate(data?.client.name)} {translate("· Findings & Remediation")}
+          {data?.client.name} {translate("· Findings & Remediation")}
               </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {translate("Triage audit symptoms, assign owners and due dates, record fixes, and verify against fresh evidence.")}
@@ -247,7 +250,7 @@ export function FindingsScreen({ clientId, role }: FindingsScreenProps) {
                     {translate(f.description)}
                   </div>
                   <div className="mt-2 text-xs font-mono text-slate-500">
-                    {translate("Severity:")}{' '}{translate(f.severity)} {translate("· Owner:")}{' '}{translate(owner?.name ?? 'Unassigned')} {translate("· Evidence:")}{' '}{translate(f.evidence.length)}
+                    {translate("Severity:")}{' '}{translate(f.severity)} {translate("· Owner:")}{' '}{owner?.name ?? translate('Unassigned')} {translate("· Evidence:")}{' '}{translate(f.evidence.length)}
                   </div>
                 </button>
               );
@@ -353,7 +356,7 @@ export function FindingsScreen({ clientId, role }: FindingsScreenProps) {
                         <option value="">{translate("Unassigned")}</option>
                         {data?.assignableUsers.map((u) => (
                           <option key={u.id} value={u.id}>
-                            {translate(u.name)}
+                            {u.name}
                           </option>
                         ))}
                       </select>
@@ -437,14 +440,14 @@ export function FindingsScreen({ clientId, role }: FindingsScreenProps) {
                   {selected.activity.map((act) => (
                     <div key={act.id} className="flex items-start justify-between gap-3 text-xs">
                       <div>
-                        <span className="font-medium text-slate-900 dark:text-slate-100">{translate(act.actorName)}</span>{translate(' ')}
+                        <span className="font-medium text-slate-900 dark:text-slate-100">{act.actorName}</span>{translate(' ')}
                         <span className="font-mono text-slate-500">({translate(act.action)})</span>
                         {act.fromStatus && act.toStatus && act.fromStatus !== act.toStatus && (
                           <span className="font-mono text-slate-600 dark:text-slate-400">
                             {translate(' ')}· {translate(act.fromStatus)} → {translate(act.toStatus)}
                           </span>
                         )}
-                        <p className="text-slate-600 dark:text-slate-400 mt-0.5">{translate(act.note)}</p>
+                        <p className="text-slate-600 dark:text-slate-400 mt-0.5">{act.note}</p>
                       </div>
                       <span className="font-mono text-slate-400 shrink-0 flex items-center gap-1">
                         <Clock className="h-3 w-3" aria-hidden="true" />

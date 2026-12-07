@@ -74,7 +74,7 @@ export function ExperimentRoadmapPreview({
                       <div className="flex flex-wrap gap-2">
                         <ExperimentScoreBadge label="Impact" value={experiment.impact} />
                         <ExperimentScoreBadge label="Confidence" value={experiment.confidenceScore} />
-                        <ExperimentScoreBadge label="Ease" value={experiment.ease} />
+                        <ExperimentScoreBadge label="Effort" value={experiment.effort} />
                         <Badge variant="outline">Priority: {experiment.priorityScore}</Badge>
                         <ExperimentStatusBadge status={experiment.status} />
                       </div>

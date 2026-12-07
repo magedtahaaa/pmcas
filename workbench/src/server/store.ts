@@ -1,9 +1,11 @@
 import { ensureReferences } from './references.ts';
 import crypto from 'crypto';
-import { evaluateAuditRules, reconcileFindingsFromRun } from '../shared/auditEngine.ts';
+import { auditScopeKey, evaluateAuditRules, reconcileFindingsFromRun } from '../shared/auditEngine.ts';
 import { type CsvMappingConfig, validateAndParseCsv } from '../shared/csv.ts';
+import { describeTimezoneMismatch } from '../shared/timezones.ts';
 import { computeOverviewMetrics, enumerateDates } from '../shared/metrics.ts';
 import type {
+  ConversionDefinition,
   ActivityLogEntry,
   AuditRun,
   CampaignDailyFact,
@@ -50,6 +52,7 @@ function importMappingKey(mapping: CsvMappingConfig) {
   return crypto.createHash('sha256').update(JSON.stringify({
     parserVersion: 2, dateConvention: mapping.dateConvention, sourceTimezone: mapping.sourceTimezone,
     defaultDefinitionId: mapping.defaultDefinitionId ?? null,
+    ...(mapping.useDefinitionCreditDate ? { useDefinitionCreditDate: true } : {}),
     columnMap: Object.entries(mapping.columnMap ?? {}).sort(([left], [right]) => left.localeCompare(right)),
   })).digest('hex');
 }
@@ -121,8 +124,11 @@ export class PmcasStore {
     const parts = token.split('.');
     if (parts.length !== 2 || !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) return null;
     const [payload, sig] = parts;
-    const expectedSig = crypto.createHmac('sha256', this.signingSecret).update(payload).digest();
-    const actualSig = Buffer.from(sig, 'base64url');
+    // Compare the canonical base64url text, not decoded bytes: a lenient decode ignores the
+    // spare bits of the final character, so several distinct strings map to one signature.
+    // Accepting those variants would let a revoked token reappear under a new digest.
+    const expectedSig = Buffer.from(crypto.createHmac('sha256', this.signingSecret).update(payload).digest('base64url'));
+    const actualSig = Buffer.from(sig);
     if (expectedSig.length !== actualSig.length || !crypto.timingSafeEqual(expectedSig, actualSig)) return null;
     try {
       const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as SessionClaims;
@@ -132,7 +138,8 @@ export class PmcasStore {
           claims.iat > now + 30 || claims.exp <= now || claims.exp - claims.iat > 43200 ||
           claims.exp <= claims.iat) return null;
       const digest = crypto.createHash('sha256').update(token).digest('hex');
-      if (this.data.revokedSessions?.some((session) => session.digest === digest && session.expiresAt > now)) return null;
+      if (this.data.revokedSessions?.some((session) => session.expiresAt > now &&
+          (session.digest === digest || (typeof claims.sessionId === 'string' && session.sessionId === claims.sessionId)))) return null;
       if (claims.credentialVersion && claims.credentialVersion !== this.credentialVersion(claims.userId)) return null;
       return claims;
     } catch {
@@ -152,7 +159,11 @@ export class PmcasStore {
     if (!claims) return;
     const now = Math.floor(Date.now() / 1000);
     const sessions = (this.data.revokedSessions ?? []).filter((session) => session.expiresAt > now);
-    sessions.push({ digest: crypto.createHash('sha256').update(token).digest('hex'), expiresAt: claims.exp });
+    sessions.push({
+      digest: crypto.createHash('sha256').update(token).digest('hex'),
+      ...(typeof claims.sessionId === 'string' ? { sessionId: claims.sessionId } : {}),
+      expiresAt: claims.exp,
+    });
     this.data.revokedSessions = sessions;
   }
 
@@ -170,15 +181,26 @@ export class PmcasStore {
       storageMode: this.storageMode,
       adminPasscodeConfigured: envPasscodeSet || this.data.adminClaimed,
       needsFirstRunClaim: !this.demoMode && !envPasscodeSet && !this.data.adminClaimed,
+      setupTokenRequired: Boolean(process.env.PMCAS_SETUP_TOKEN?.trim()),
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
       geminiEnabled: process.env.PMCAS_ENABLE_GEMINI_SUMMARY === 'true',
     };
   }
 
-  claimAdminPassword(password: string, email: string, name: string): { user: User; token: string } {
+  claimAdminPassword(password: string, email: string, name: string, setupToken?: string): { user: User; token: string } {
     const envPasscode = process.env.PMCAS_ADMIN_PASSCODE?.trim();
     if (this.demoMode || envPasscode || this.data.adminClaimed) {
       throw new HttpError(409, 'ADMIN_ALREADY_CLAIMED', 'Admin credentials are already configured.');
+    }
+    // On a hosted server the first visitor must not become the administrator: the operator's
+    // setup token (PMCAS_SETUP_TOKEN, kept outside the app) is required for the first claim.
+    const expectedToken = process.env.PMCAS_SETUP_TOKEN?.trim();
+    if (expectedToken) {
+      const given = crypto.createHash('sha256').update(setupToken ?? '').digest();
+      const expected = crypto.createHash('sha256').update(expectedToken).digest();
+      if (!crypto.timingSafeEqual(given, expected)) {
+        throw new HttpError(403, 'SETUP_TOKEN_INVALID', 'Enter the setup code from the server configuration.');
+      }
     }
     if (password.length < 12) {
       throw new HttpError(400, 'WEAK_PASSWORD', 'Passcode must be at least 12 characters.');
@@ -404,6 +426,13 @@ export class PmcasStore {
       sourceAccounts: clientAccounts,
       definitions: clientDefs,
       activeRevisionIds: Array.from(activeRevIds),
+      timezoneNote: describeTimezoneMismatch(
+        activeRevs
+          .filter((r) => r.periodStart <= periodEnd && r.periodEnd >= periodStart)
+          .filter((r) => !params.accountIds?.length || this.revisionAccountIds(r).some((id) => params.accountIds!.includes(id)))
+          .map((r) => r.sourceTimezone),
+        client.reportingTimezone,
+      ),
       ...overview,
     };
   }
@@ -431,6 +460,18 @@ export class PmcasStore {
     };
   }
 
+  private activeDefinitionLookups(clientId: string) {
+    const defByKey: Record<string, string> = Object.create(null);
+    const definitionsById: Record<string, ConversionDefinition> = Object.create(null);
+    this.data.conversionDefinitions
+      .filter((d) => d.clientId === clientId && d.active)
+      .forEach((d) => {
+        defByKey[d.sourceEventKey] = d.id;
+        definitionsById[d.id] = d;
+      });
+    return { defByKey, definitionsById };
+  }
+
   previewCsvImport(params: {
     userId: string;
     clientId: string;
@@ -451,12 +492,7 @@ export class PmcasStore {
       throw new HttpError(404, 'SOURCE_ACCOUNT_NOT_FOUND', 'Scoped source account not found.');
     }
 
-    const defByKey: Record<string, string> = Object.create(null);
-    this.data.conversionDefinitions
-      .filter((d) => d.clientId === client.id && d.active)
-      .forEach((d) => {
-        defByKey[d.sourceEventKey] = d.id;
-      });
+    const { defByKey, definitionsById } = this.activeDefinitionLookups(client.id);
 
     const validation = validateAndParseCsv({
       rawCsv: params.rawCsv,
@@ -469,6 +505,7 @@ export class PmcasStore {
       allowedExternalAccountIds: params.type === 'campaign_csv' ? [account.externalAccountId] : this.data.sourceAccounts.filter((source) => source.clientId === client.id).map((source) => source.externalAccountId),
       mapping: params.mapping,
       definitionByEventKey: defByKey,
+      definitionsById,
     });
 
     const importedAccountIds = [...new Set((params.type === 'campaign_csv'
@@ -524,6 +561,8 @@ export class PmcasStore {
             ]
           : []),
       ],
+      warnings: [describeTimezoneMismatch([params.mapping.sourceTimezone], client.reportingTimezone)]
+        .filter((warning): warning is string => warning !== null),
       previewRows: validation.previewRows,
       willReplaceRevisions: overlappingActive.map((r) => ({
         id: r.id,
@@ -605,12 +644,7 @@ export class PmcasStore {
       return { job, revision: sameFileRev, idempotentReplay: true };
     }
 
-    const defByKey: Record<string, string> = Object.create(null);
-    this.data.conversionDefinitions
-      .filter((d) => d.clientId === client.id && d.active)
-      .forEach((d) => {
-        defByKey[d.sourceEventKey] = d.id;
-      });
+    const { defByKey, definitionsById } = this.activeDefinitionLookups(client.id);
 
     const validation = validateAndParseCsv({
       rawCsv: normalizedCsv,
@@ -623,6 +657,7 @@ export class PmcasStore {
       allowedExternalAccountIds: params.type === 'campaign_csv' ? [account.externalAccountId] : this.data.sourceAccounts.filter((source) => source.clientId === client.id).map((source) => source.externalAccountId),
       mapping: params.mapping,
       definitionByEventKey: defByKey,
+      definitionsById,
     });
 
     const now = new Date().toISOString();
@@ -860,6 +895,9 @@ export class PmcasStore {
       definitionId: params.definitionId,
       comparisonDefinitionId: params.comparisonDefinitionId,
       scopeAccountIds: params.scopeAccountIds,
+      scopeKey: auditScopeKey(params.scopeAccountIds, this.data.sourceAccounts
+        .filter((account) => account.clientId === client.id && account.status !== 'disconnected')
+        .map((account) => account.id)),
       revisionIds: activeRevIds,
       ruleConfigVersion: ruleConfig.version,
       status: 'queued',
@@ -1398,6 +1436,9 @@ export class PmcasStore {
     correlationId: string;
   }): RuleConfig {
     this.requireWorkspaceAdmin(params.userId, params.workspaceId);
+    // Admin rights cover this workspace's clients only; never another workspace's or a made-up ID.
+    const client = this.data.clients.find((entry) => entry.id === params.clientId && entry.workspaceId === params.workspaceId);
+    if (!client) throw new HttpError(404, 'CLIENT_NOT_FOUND', 'Choose a client in this workspace.');
     const actor = this.getUserById(params.userId)!;
     const latest = this.data.ruleConfigs
       .filter((rc) => rc.clientId === params.clientId)

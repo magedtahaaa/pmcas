@@ -134,7 +134,7 @@ export function AuditsScreen({ clientId, role, onViewFindings }: AuditsScreenPro
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            {translate(client?.name)} {translate("· Deterministic Audits")}
+            {client?.name} {translate("· Deterministic Audits")}
               </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {translate("Evaluate AUD-01 through AUD-05 against immutable active dataset revisions and conversion definitions.")}

@@ -16,6 +16,7 @@ import {
 } from "@/lib/audits/manual-workflow-validation";
 import { parseAuditResponseFormData, type AuditResponseFormState } from "@/lib/audits/validation";
 import { prisma } from "@/lib/db/prisma";
+import { syncAuditScore } from "@/lib/audits/score-sync";
 import { getRiskLevelFromScore, normalizeCriterionScore } from "@/lib/scoring";
 
 function getAuditResponseActionErrorMessage(error: unknown) {
@@ -185,6 +186,7 @@ export async function upsertAuditResponseAction(
         id: true,
       },
     });
+    await syncAuditScore(auditId);
   } catch (error) {
     return {
       ok: false,
@@ -193,6 +195,9 @@ export async function upsertAuditResponseAction(
   }
 
   revalidatePath(`/audits/${auditId}`);
+  revalidatePath("/audits");
+  revalidatePath("/dashboard");
+  revalidatePath("/brands", "layout");
   refresh();
 
   return {

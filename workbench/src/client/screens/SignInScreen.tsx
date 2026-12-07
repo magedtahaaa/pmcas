@@ -9,6 +9,7 @@ interface AuthStatusResponse {
   storageMode: string;
   adminPasscodeConfigured: boolean;
   needsFirstRunClaim: boolean;
+  setupTokenRequired?: boolean;
   geminiConfigured: boolean;
   geminiEnabled: boolean;
   demoPersonas: Array<{
@@ -31,6 +32,7 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
   const [claimName, setClaimName] = useState('');
   const [claimEmail, setClaimEmail] = useState('');
   const [claimPassword, setClaimPassword] = useState('');
+  const [claimSetupToken, setClaimSetupToken] = useState('');
   const [error, setError] = useState<string | null>(sessionNotice ?? null);
   const [busy, setBusy] = useState(false);
 
@@ -87,7 +89,8 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
     try {
       const res = await apiFetch<{ user: User; token?: string }>('/api/auth/claim-admin', {
         method: 'POST',
-        body: JSON.stringify({ password: claimPassword, name: claimName, email: claimEmail }),
+        body: JSON.stringify({ password: claimPassword, name: claimName, email: claimEmail,
+          ...(status?.setupTokenRequired ? { setupToken: claimSetupToken } : {}) }),
       });
       await onAuthenticated(res.user, res.token);
     } catch (err) {
@@ -144,10 +147,10 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                      {translate(p.name)}
+                      {p.name}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
-                      {translate(p.email)} · {translate(p.roleLabel)}
+                      {p.email} · {translate(p.roleLabel)}
                     </div>
                   </div>
                   <button
@@ -227,6 +230,12 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
                   {translate("Create the local administrator account. Use it to sign in and set up your first client.")}
               </p>
                 <form onSubmit={handleClaimAdmin} className="mt-3 space-y-3">
+                  {status.setupTokenRequired && (
+                    <label className="block text-xs">{translate("Setup code")}<input required type="password" autoComplete="off" maxLength={200} value={claimSetupToken}
+                        onChange={(e) => setClaimSetupToken(e.target.value)}
+                        className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:bg-slate-950" />
+                    </label>
+                  )}
                   <label className="block text-xs">{translate("Name")}<input required autoComplete="name" maxLength={100} value={claimName}
                       onChange={(e) => setClaimName(e.target.value)}
                       className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:bg-slate-950" />

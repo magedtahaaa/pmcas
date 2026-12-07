@@ -39,6 +39,8 @@ interface OverviewApiResponse {
   summary: OverviewMetricsSummary;
   dailySeries: OverviewDailyPoint[];
   campaigns: CampaignDrilldownRow[];
+  platformAggregateOnlyAccountIds: string[];
+  timezoneNote: string | null;
 }
 
 interface OverviewScreenProps {
@@ -210,7 +212,7 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            {translate(client.name)} · {translate(t(locale, 'navOverview'))}
+            {client.name} · {translate(t(locale, 'navOverview'))}
           </h1>
           <p className="mt-1 text-xs font-mono text-slate-500 dark:text-slate-400">
             {translate("Scope:")}{' '}{translate(periodStart)} {translate("to")}{' '}{translate(periodEnd)} {translate("· TZ")}{' '}{translate(client.reportingTimezone)} {translate("· Currency")}{' '}{translate(currency)} {translate("· Revisions")}{' '}{translate(data.activeRevisionIds.length)} {translate("active")}
@@ -324,7 +326,7 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
               <option value="">{translate("All scoped accounts")}</option>
               {data.sourceAccounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
-                  {translate(acc.label)}
+                  {acc.label}
                 </option>
               ))}
             </select>
@@ -397,12 +399,25 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
         ))}
       </section>
 
-      {/* Aggregate-only conversion notice (§7 separation guarantee) */}
+      {/* Platform blank-campaign rows are account totals: chosen per account, never added on top of campaign rows */}
       {summary.aggregateOnlyConversionCount > 0 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
-          <span className="font-semibold">{translate("Aggregate-only coverage detected:")}</span>{translate(' ')}
-          <span className="font-mono tabular-nums">{translate(summary.aggregateOnlyConversionCount)}</span> {translate("conversion(s) with blank")}{' '}{translate(' ')}
-          <code className="font-mono">{translate("campaign_id")}</code> {translate("are tracked separately and excluded from campaign-grain attribution sums.")}</div>
+          <span className="font-semibold">{translate("Account-level totals excluded:")}</span>{' '}
+          <span className="font-mono tabular-nums">{summary.aggregateOnlyConversionCount}</span> {translate("conversion(s) with blank")}{' '}
+          <code className="font-mono">campaign_id</code> {translate("belong to accounts that also report by campaign, so they are not added on top.")}</div>
+      )}
+      {data.platformAggregateOnlyAccountIds.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
+          <span className="font-semibold">{translate("Includes account-level totals:")}</span>{' '}
+          {translate("these accounts report platform conversions without campaign rows, so their totals count but campaign drill-down shows none:")}{' '}
+          <span className="font-mono">{data.platformAggregateOnlyAccountIds
+            .map((id) => data.sourceAccounts.find((acc) => acc.id === id)?.label ?? id).join(', ')}</span>
+        </div>
+      )}
+      {data.timezoneNote && (
+        <div role="note" className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+          {translate(data.timezoneNote)}
+        </div>
       )}
 
       {/* Daily Trend Chart / Accessible Table Equivalent */}
@@ -560,10 +575,10 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
                     }`}
                   >
                     <td className="py-3 px-6">
-                      <div className="font-medium text-slate-900 dark:text-slate-100">{translate(row.campaignName)}</div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{translate(row.campaignId)}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{row.campaignName}</div>
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{row.campaignId}</div>
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-400">{translate(row.sourceLabel)}</td>
+                    <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-400">{row.sourceLabel}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{translate(row.spend.toFixed(2))} {translate(row.currency)}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{translate(row.clicks.toLocaleString())}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">

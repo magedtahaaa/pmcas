@@ -6,6 +6,11 @@
 - Dense criterion current-state fields can appear cramped at narrower content widths. Responsive form layout needs further work.
 - Only synthetic local data was exercised. Clean-machine setup, hosted deployment, complete browser coverage and spreadsheet visual QA remain outstanding.
 - Regression tests cover representative scoring and CSV cases, not every audit scenario. Missing answers are excluded from score denominators and completion is reported separately. A high partial score is not proof of audit readiness.
+- Daily CSV rows cannot be moved between time zones without hourly data. A source recorded in another time zone stays on its own calendar days, with a visible note, so totals near midnight can land on a neighbouring day.
+- Attribution-window and credit-date checks apply to new imports. Conversion rows imported earlier with a different window remain stored as they were; reimport them if a definition mixes windows.
+- Manual track scoring: the audit score is always calculated from current responses. `Audit.overallScore` is a cache for list views, refreshed after each saved response. After updating an existing database, run `pnpm db:recompute` once (add `--dry-run` to preview) to refresh stored audit scores and experiment priorities.
+- Experiment priority is Impact + Confidence − Effort. The legacy `ease` column and export column remain for compatibility, but no longer affect priority.
+- The calculated "Ready to Scale" signal needs at least 80% criteria completion and non-low confidence. Positive signals need at least 50%. A consultant-entered readiness note always takes precedence. Report and export totals count active items only; dismissed findings/recommendations and rejected experiments stay listed with their status.
 - CSV text that could be interpreted as a spreadsheet formula receives a tab prefix. Programmatic text consumers must account for that policy.
 - MIT is adopted for original project work. GitHub private vulnerability reporting is enabled. Additional obligations for distributing bundled binaries remain release checks. The repository is a development baseline; no stable production release is claimed.
 

@@ -1,4 +1,5 @@
 import type { CsvDataset, CsvRow, CsvValue } from "@/lib/export/csv";
+import { stripXmlInvalidCharacters } from "@/lib/export/cell-values";
 import {
   AUDIT_CSV_EXPORT_DEFINITIONS,
   getAuditXlsxReportDefinition,
@@ -536,7 +537,7 @@ function buildHeaderCellsXml(columns: CsvDataset["columns"], rowNumber: number) 
     .join("");
 }
 
-function buildDataRowXml(
+export function buildDataRowXml(
   row: CsvRow,
   columns: CsvDataset["columns"],
   rowNumber: number,
@@ -547,7 +548,9 @@ function buildDataRowXml(
     const cellRef = `${getColumnName(index + 1)}${rowNumber}`;
     const style = getDataCellStyle(column.header, value, isEmptyStateRow);
 
-    if (typeof value === "number" && Number.isFinite(value) && !isSemanticColumn(column.header)) {
+    // Real numbers stay numeric in every column (including "Priority Score" and
+    // "Confidence Score"); semantic columns only affect how text values are styled.
+    if (typeof value === "number" && Number.isFinite(value)) {
       return buildNumberCell(cellRef, value, style);
     }
 
@@ -662,18 +665,6 @@ function getDataCellStyle(header: string, value: CsvValue, isEmptyStateRow: bool
   }
 
   return STYLE.bodyCentered;
-}
-
-function isSemanticColumn(header: string) {
-  const normalizedHeader = header.toLowerCase();
-
-  return (
-    normalizedHeader.includes("risk") ||
-    normalizedHeader.includes("severity") ||
-    normalizedHeader.includes("priority") ||
-    normalizedHeader.includes("confidence") ||
-    normalizedHeader.includes("status")
-  );
 }
 
 function isLongTextColumn(header: string) {
@@ -941,7 +932,7 @@ function xmlDocument(body: string) {
 }
 
 function escapeXml(value: string) {
-  return value
+  return stripXmlInvalidCharacters(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");

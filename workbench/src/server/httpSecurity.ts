@@ -1,8 +1,23 @@
 import type { RequestHandler } from 'express';
 
-// This runtime is explicitly local. A hosted deployment needs a separate trusted-origin configuration.
-export function localHttpSecurity(port: number, production: boolean): RequestHandler {
+/**
+ * Local by default: only 127.0.0.1/localhost on the given port are accepted. A hosted deployment
+ * names its one public origin (PMCAS_PUBLIC_ORIGIN, e.g. https://pmcas.example.com); that host is
+ * then trusted and writes must come from exactly that origin.
+ */
+export function parsePublicOrigin(value: string | undefined): URL | null {
+  if (!value?.trim()) return null;
+  const url = new URL(value.trim());
+  if (!['http:', 'https:'].includes(url.protocol) || url.pathname !== '/' || url.search || url.hash || url.username) {
+    throw new Error('PMCAS_PUBLIC_ORIGIN must be an origin such as https://pmcas.example.com');
+  }
+  return url;
+}
+
+export function localHttpSecurity(port: number, production: boolean, publicOrigin: URL | null = null): RequestHandler {
   const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
+  if (publicOrigin) hosts.add(publicOrigin.host);
+  const originFor = (host: string) => (publicOrigin && host === publicOrigin.host ? publicOrigin.origin : 'http://' + host);
   return (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -11,6 +26,7 @@ export function localHttpSecurity(port: number, production: boolean): RequestHan
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     if (production) {
+      if (publicOrigin?.protocol === 'https:') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
       res.setHeader('Content-Security-Policy', [
         "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'",
@@ -24,7 +40,7 @@ export function localHttpSecurity(port: number, production: boolean): RequestHan
     }
     if (!['GET', 'HEAD'].includes(req.method)) {
       if (req.get('Sec-Fetch-Site') === 'cross-site' ||
-          (req.headers.origin && req.headers.origin !== 'http://' + host)) {
+          (req.headers.origin && req.headers.origin !== originFor(host))) {
         res.status(403).json({ error: { code: 'UNTRUSTED_ORIGIN', message: 'Untrusted request origin.' } });
         return;
       }

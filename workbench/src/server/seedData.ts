@@ -40,7 +40,7 @@ export interface PmcasStoreData {
   adminClaimed: boolean;
   portalProfiles?: PortalProfile[];
   publicReferences?: Record<string, string>;
-  revokedSessions?: Array<{ digest: string; expiresAt: number }>;
+  revokedSessions?: Array<{ digest: string; sessionId?: string; expiresAt: number }>;
 }
 
 export function createSeedData(): PmcasStoreData {

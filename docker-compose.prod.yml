@@ -1,0 +1,67 @@
+# Hosted deployment: PostgreSQL (private), the Workbench, an optional synthetic demo, and Caddy for HTTPS.
+# Usage: see docs/DEPLOYMENT.md. All secrets come from .env on the server, never from git.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pmcas
+      POSTGRES_USER: pmcas_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pmcas_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pmcas_user -d pmcas"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  workbench:
+    build: .
+    image: pmcas-workbench
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://pmcas_user:${POSTGRES_PASSWORD}@postgres:5432/pmcas?schema=public
+      PMCAS_PUBLIC_ORIGIN: https://${PMCAS_DOMAIN:?Set PMCAS_DOMAIN in .env}
+      PMCAS_SECURE_COOKIES: "true"
+      PMCAS_TRUST_PROXY: "true"
+      PMCAS_SETUP_TOKEN: ${PMCAS_SETUP_TOKEN:?Set PMCAS_SETUP_TOKEN in .env}
+      PMCAS_ENABLE_GEMINI_SUMMARY: "false"
+
+  demo:
+    image: pmcas-workbench
+    profiles: ["demo"]
+    restart: unless-stopped
+    depends_on:
+      workbench:
+        condition: service_started
+    command: ["node", "workbench/server.ts", "--production", "--demo"]
+    environment:
+      DATABASE_URL: postgresql://pmcas_user:${POSTGRES_PASSWORD}@postgres:5432/pmcas?schema=public
+      PMCAS_PUBLIC_ORIGIN: https://${PMCAS_DEMO_DOMAIN:-demo.invalid}
+      PMCAS_SECURE_COOKIES: "true"
+      PMCAS_TRUST_PROXY: "true"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PMCAS_DOMAIN: ${PMCAS_DOMAIN}
+      PMCAS_DEMO_DOMAIN: ${PMCAS_DEMO_DOMAIN:-demo.invalid}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - workbench
+
+volumes:
+  pmcas_postgres_data:
+  caddy_data:
+  caddy_config:

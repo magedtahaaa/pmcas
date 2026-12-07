@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db/prisma";
 import { formatAuditEnum } from "@/lib/audits/format";
-import { calculateAuditScoreSummary, type SectionScoreInput } from "@/lib/scoring";
+import { calculateAuditScoreFromRecords } from "@/lib/scoring";
+import { decimalToNumber } from "@/lib/export/cell-values";
+import { splitActiveItems } from "@/lib/reports/active-items";
 import { buildCsv, type CsvDataset, type CsvRow } from "@/lib/export/csv";
 import {
   AUDIT_CSV_EXPORT_DEFINITIONS,
@@ -181,30 +183,7 @@ type AuditExportData = NonNullable<Awaited<ReturnType<typeof getAuditExportData>
 type AuditExportScoreSummary = ReturnType<typeof buildAuditScoreSummary>;
 
 function buildAuditScoreSummary(audit: AuditExportData) {
-  const responsesByCriteriaId = new Map(
-    audit.responses.map((response) => [response.criteriaId, response]),
-  );
-  const sectionScoreInputs: SectionScoreInput[] = audit.template.sections.map((section) => ({
-    id: section.id,
-    name: section.name,
-    weight: section.weight,
-    criteria: section.criteria.map((criterion) => {
-      const response = responsesByCriteriaId.get(criterion.id);
-
-      return {
-        id: criterion.id,
-        weight: criterion.weight,
-        response: response
-          ? {
-              score0To5: response.score0To5,
-              confidence: response.confidence,
-            }
-          : null,
-      };
-    }),
-  }));
-
-  return calculateAuditScoreSummary(sectionScoreInputs);
+  return calculateAuditScoreFromRecords(audit.template.sections, audit.responses);
 }
 
 function buildAllExportDatasets(
@@ -240,23 +219,26 @@ function buildRowsForExportType(
 }
 
 function buildAuditSummaryRows(audit: AuditExportData, scoreSummary: AuditExportScoreSummary) {
+  // Totals count active work only; dismissed/rejected items remain in their own sheets.
+  const active = splitActiveItems(audit);
   const rows: CsvRow[] = [
     {
       auditId: audit.id,
       auditTitle: audit.title,
       brandName: audit.brand.name,
       auditDate: formatDate(audit.auditDate),
-      overallScore: formatNumber(scoreSummary.overallScore ?? audit.overallScore),
-      overallConfidence: formatAuditEnum(scoreSummary.overallConfidence ?? audit.overallConfidence),
+      overallScore: formatNumber(scoreSummary.overallScore),
+      overallConfidence: formatAuditEnum(scoreSummary.overallConfidence),
       scalingReadiness: audit.scalingReadiness,
       completionPercentage: scoreSummary.completionPercentage,
-      totalFindings: audit.findings.length,
-      totalRecommendations: audit.recommendations.length,
-      totalExperiments: audit.experiments.length,
+      totalFindings: active.findings.length,
+      totalRecommendations: active.recommendations.length,
+      totalExperiments: active.experiments.length,
       highestRiskSections: scoreSummary.highestRiskSections
         .map((section) => `${section.sectionName} (${formatAuditEnum(section.riskLevel)})`)
         .join("; "),
       summary: audit.summary,
+      excludedItems: active.excludedCount,
     },
   ];
 
@@ -275,6 +257,7 @@ function buildAuditSummaryRows(audit: AuditExportData, scoreSummary: AuditExport
       { key: "totalExperiments", header: "Total Experiments" },
       { key: "highestRiskSections", header: "Highest-Risk Sections" },
       { key: "summary", header: "Summary" },
+      { key: "excludedItems", header: "Dismissed or Rejected Items" },
     ],
     rows,
   };
@@ -335,7 +318,7 @@ function buildFindingRows(audit: AuditExportData) {
     confidence: formatAuditEnum(finding.confidence),
     businessImpact: finding.businessImpact,
     relatedMetricName: finding.relatedMetricName,
-    relatedMetricValue: decimalToString(finding.relatedMetricValue),
+    relatedMetricValue: decimalToNumber(finding.relatedMetricValue),
     status: formatAuditEnum(finding.status),
     createdDate: formatDateTime(finding.createdAt),
     updatedDate: formatDateTime(finding.updatedAt),
@@ -501,8 +484,4 @@ function formatDate(value: Date) {
 
 function formatDateTime(value: Date) {
   return value.toISOString();
-}
-
-function decimalToString(value: { toString: () => string } | null | undefined) {
-  return value?.toString() ?? "";
 }

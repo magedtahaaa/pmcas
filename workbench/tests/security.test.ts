@@ -200,3 +200,118 @@ test('Mixed-account CSV rows retain their own source and do not create false zer
   });
   assert.equal(repeated.summary.platformConversions.value, 3);
 });
+
+const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/** Tokens whose last signature character differs only in bits a lenient base64url decode ignores. */
+function signatureAliases(token: string): string[] {
+  const last = BASE64URL.indexOf(token.slice(-1));
+  const group = last - (last % 4);
+  return [0, 1, 2, 3].map((offset) => BASE64URL[group + offset])
+    .filter((char) => char !== token.slice(-1))
+    .map((char) => token.slice(0, -1) + char);
+}
+
+test('Non-canonical signature encodings are rejected, so a logged-out session cannot be revived', async () => {
+  const store = new PmcasStore(createSeedData(), { durable: true, demoMode: true, secret: randomBytes(32) });
+  const token = store.issueSessionToken(store.getUserById('user-nadia')!);
+  assert.ok(store.verifySessionToken(token));
+  const aliases = signatureAliases(token);
+  assert.equal(aliases.length, 3);
+  for (const alias of aliases) assert.equal(store.verifySessionToken(alias), null, alias.slice(-1));
+
+  const h = await harness();
+  try {
+    const cookie = await h.login('user-nadia');
+    assert.equal((await h.request('/auth/logout', { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: '{}' })).status, 200);
+    const [name, value] = cookie.split('=');
+    for (const alias of [value, ...signatureAliases(value)]) {
+      assert.equal((await h.request('/workspaces', { headers: { Cookie: name + '=' + alias } })).status, 401, alias.slice(-1));
+    }
+  } finally { await h.close(); }
+});
+
+test('Revocation also matches the session ID, independent of the token string', () => {
+  const store = new PmcasStore(createSeedData(), { durable: true, demoMode: true, secret: randomBytes(32) });
+  const token = store.issueSessionToken(store.getUserById('user-nadia')!);
+  store.revokeSessionToken(token);
+  const entry = store.data.revokedSessions!.at(-1)!;
+  assert.match(entry.sessionId!, /^[0-9a-f-]{36}$/);
+  entry.digest = 'different-digest';
+  assert.equal(store.verifySessionToken(token), null);
+});
+
+test('API routes match exact, case-sensitive paths only', async () => {
+  const h = await harness();
+  try {
+    const cookie = await h.login('user-nadia');
+    const json = { Cookie: cookie, 'Content-Type': 'application/json' };
+    for (const path of ['/auth/LOGIN', '/auth/login/', '/auth/Claim-Admin']) {
+      assert.equal((await h.request(path, { method: 'POST', headers: json, body: JSON.stringify({ email: 'x@y.z', password: 'wrong-passcode' }) })).status, 404, path);
+    }
+    for (const path of ['/clients/client-velox/reports/rep-velox-init/download/', '/clients/client-velox/reports/rep-velox-init/DOWNLOAD', '/portal/', '/Workspaces']) {
+      assert.equal((await h.request(path, { headers: { Cookie: cookie } })).status, 404, path);
+    }
+    assert.equal((await h.request('/clients/client-velox/reports/rep-velox-init/download', { headers: { Cookie: cookie } })).status, 200);
+  } finally { await h.close(); }
+});
+
+test('Rule configuration changes are limited to clients in the administered workspace', () => {
+  const store = new PmcasStore();
+  store.data.clients.find((client) => client.id === 'client-lumen')!.workspaceId = 'foreign';
+  const before = store.data.ruleConfigs.length;
+  const thresholds = {
+    aud02SpendFloor: 999999, aud03DiscrepancyPctThreshold: 20, aud03MinComparisonConversions: 20,
+    aud04RequireCampaignAttribution: true, aud05EfficiencyVariancePctThreshold: 25, aud05MinConversionsPerPeriod: 10,
+  };
+  for (const clientId of ['client-lumen', 'client-does-not-exist']) {
+    assert.throws(() => store.updateRuleConfig({
+      userId: 'user-nadia', workspaceId: 'ws-northstar', clientId, ...thresholds, correlationId: 'security-test',
+    }), /Choose a client in this workspace/, clientId);
+  }
+  assert.equal(store.data.ruleConfigs.length, before);
+  const created = store.updateRuleConfig({
+    userId: 'user-nadia', workspaceId: 'ws-northstar', clientId: 'client-velox', ...thresholds, correlationId: 'security-test',
+  });
+  assert.equal(created.clientId, 'client-velox');
+});
+
+test('A hosted origin is trusted exactly, and the first administrator needs the setup code', async () => {
+  const { parsePublicOrigin } = await import('../src/server/httpSecurity.ts');
+  assert.throws(() => parsePublicOrigin('https://pmcas.example.com/app'));
+  const origin = parsePublicOrigin('https://pmcas.example.com')!;
+  const store = new PmcasStore(createSeedData(), { durable: true, demoMode: false, secret: randomBytes(32) });
+  const app = express();
+  app.use(localHttpSecurity(0, true, origin));
+  app.use(createPmcasApp(store).app);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const port = (server.address() as { port: number }).port;
+  const send = (path: string, body: unknown, headers: Record<string, string>) => new Promise<{ status: number; body: string; hsts?: string }>((resolve, reject) => {
+    const payload = JSON.stringify(body);
+    const req = http.request({ host: '127.0.0.1', port, path, method: 'POST', headers: {
+      Host: 'pmcas.example.com', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload), ...headers,
+    } }, (response) => {
+      let text = '';
+      response.on('data', (chunk) => { text += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode!, body: text, hsts: response.headers['strict-transport-security'] as string | undefined }));
+    });
+    req.on('error', reject);
+    req.end(payload);
+  });
+  const previous = process.env.PMCAS_SETUP_TOKEN;
+  process.env.PMCAS_SETUP_TOKEN = 'operator-setup-code-123';
+  try {
+    const claim = { password: 'a-long-passcode-1', email: 'owner@example.com', name: 'Owner' };
+    assert.equal((await send('/api/auth/claim-admin', claim, { Origin: 'http://pmcas.example.com' })).status, 403, 'http origin is not the https origin');
+    const noCode = await send('/api/auth/claim-admin', claim, { Origin: 'https://pmcas.example.com' });
+    assert.equal(noCode.status, 403);
+    assert.match(noCode.body, /SETUP_TOKEN_INVALID/);
+    assert.equal(noCode.hsts, 'max-age=31536000');
+    const ok = await send('/api/auth/claim-admin', { ...claim, setupToken: 'operator-setup-code-123' }, { Origin: 'https://pmcas.example.com' });
+    assert.equal(ok.status, 200, ok.body);
+  } finally {
+    if (previous === undefined) delete process.env.PMCAS_SETUP_TOKEN; else process.env.PMCAS_SETUP_TOKEN = previous;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

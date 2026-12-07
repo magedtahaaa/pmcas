@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/db/prisma";
 import {
-  calculateAuditScoreSummary,
+  calculateAuditScoreFromRecords,
   type ScoringConfidenceLevel,
   type ScoringRiskLevel,
-  type SectionScoreInput,
 } from "@/lib/scoring";
 
 const DASHBOARD_LIST_LIMIT = 5;
@@ -108,8 +107,9 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
         status: "ACCEPTED",
       },
     }),
-    prisma.recommendation.count(),
-    prisma.experiment.count(),
+    // Active work only: dismissed recommendations and rejected experiments are not counted.
+    prisma.recommendation.count({ where: { status: { not: "DISMISSED" } } }),
+    prisma.experiment.count({ where: { status: { not: "REJECTED" } } }),
     getRecentAudits(),
     getLatestBrandActivity(),
     getLatestAuditForScores(),
@@ -287,29 +287,7 @@ function buildSectionScorePreview(
     return null;
   }
 
-  const responsesByCriteriaId = new Map(
-    audit.responses.map((response) => [response.criteriaId, response]),
-  );
-  const sectionScoreInputs: SectionScoreInput[] = audit.template.sections.map((section) => ({
-    id: section.id,
-    name: section.name,
-    weight: section.weight,
-    criteria: section.criteria.map((criterion) => {
-      const response = responsesByCriteriaId.get(criterion.id);
-
-      return {
-        id: criterion.id,
-        weight: criterion.weight,
-        response: response
-          ? {
-              score0To5: response.score0To5,
-              confidence: response.confidence,
-            }
-          : null,
-      };
-    }),
-  }));
-  const scoreSummary = calculateAuditScoreSummary(sectionScoreInputs);
+  const scoreSummary = calculateAuditScoreFromRecords(audit.template.sections, audit.responses);
   const scoresBySectionId = new Map(
     scoreSummary.sectionScores.map((sectionScore) => [sectionScore.sectionId, sectionScore]),
   );

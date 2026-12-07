@@ -10,6 +10,8 @@ Maintained by [Maged Taha](https://github.com/magedtahaaa). Copyright © 2026 Ma
 
 ## PMCAS Workbench
 
+To host the Workbench on a server with HTTPS, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 The current Workbench includes a bilingual Petrol & Copper homepage, quote-based plans, reviewed client signup, an isolated client portal, scoped internal dashboards, CSV imports, deterministic audits, findings and published report snapshots stored in PostgreSQL. See the [Workbench setup and walkthrough](workbench/README.md) and [current readiness review](docs/READINESS_REVIEW.md).
 
 ### Run the current Workbench on another Mac

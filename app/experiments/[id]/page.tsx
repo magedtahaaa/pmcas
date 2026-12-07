@@ -302,7 +302,6 @@ export default async function ExperimentDetailPage({
               <DetailBlock label="Audit date" value={formatDate(experiment.audit.auditDate)} />
               <DetailBlock label="Audit section" value={experiment.sectionName} />
               <DetailBlock label="Owner" value={formatAuditEnum(experiment.owner)} />
-              <DetailBlock label="Ease" value={`${experiment.ease} / 5`} />
               <DetailBlock
                 label="Secondary metric"
                 value={experiment.secondaryMetric || "Not set"}
@@ -331,7 +330,6 @@ export default async function ExperimentDetailPage({
           secondaryMetric: experiment.secondaryMetric ?? "",
           impact: experiment.impact,
           confidenceScore: experiment.confidenceScore,
-          ease: experiment.ease,
           effort: experiment.effort,
           owner: experiment.owner,
           status: experiment.status,

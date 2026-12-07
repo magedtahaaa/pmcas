@@ -1,6 +1,7 @@
 import type {
   CampaignDailyFact,
   ConversionDailyFact,
+  ConversionDefinition,
   CreditDateConvention,
   ImportRowError,
   ImportType,
@@ -119,6 +120,11 @@ export interface CsvMappingConfig {
   dateConvention: CreditDateConvention;
   sourceTimezone: string;
   defaultDefinitionId?: string;
+  /**
+   * Set by flows where the uploader never states a credit date (the client portal): each mapped
+   * row takes its definition's convention instead of failing a check the uploader cannot answer.
+   */
+  useDefinitionCreditDate?: boolean;
 }
 
 export interface CsvValidationResult {
@@ -140,11 +146,14 @@ export function validateAndParseCsv(params: {
   sourceAccountId: string;
   mapping: CsvMappingConfig;
   definitionByEventKey?: Record<string, string>;
+  /** Mapped definitions, used to reject rows whose attribution window or credit date differs. */
+  definitionsById?: Record<string, Pick<ConversionDefinition, 'canonicalName' | 'attributionWindow' | 'creditDateConvention'>>;
   allowedExternalAccountIds?: string[];
   sourceAccountIdsByExternalId?: Record<string, string>;
 }): CsvValidationResult {
-  const { rawCsv, type, clientId, sourceAccountId, mapping, definitionByEventKey = {} } = params;
+  const { rawCsv, type, clientId, sourceAccountId, mapping, definitionByEventKey = {}, definitionsById = {} } = params;
   const errors: ImportRowError[] = [];
+  const creditDateCheckedDefinitions = new Set<string>();
   const allowedAccounts = params.allowedExternalAccountIds ? new Set(params.allowedExternalAccountIds) : null;
 
   if (Buffer.byteLength(rawCsv, 'utf8') > MAX_CSV_BYTES) {
@@ -452,6 +461,35 @@ export function validateAndParseCsv(params: {
       const definitionId =
         definitionByEventKey[eventKey] ?? mapping.defaultDefinitionId ?? `unmapped:${eventKey}`;
 
+      // Rows of one definition must describe the same thing; otherwise reconciliation and
+      // efficiency comparisons would silently mix windows or credit dates.
+      const definition = definitionsById[definitionId];
+      const creditDateConvention = definition && mapping.useDefinitionCreditDate
+        ? definition.creditDateConvention
+        : mapping.dateConvention;
+      if (definition) {
+        if (!mapping.useDefinitionCreditDate && !creditDateCheckedDefinitions.has(definitionId)) {
+          creditDateCheckedDefinitions.add(definitionId);
+          if (definition.creditDateConvention !== mapping.dateConvention) {
+            errors.push({
+              line: lineNum,
+              code: 'CREDIT_DATE_MISMATCH',
+              field: 'date',
+              message: `Credit date mismatch: ${definition.canonicalName} requires ${definition.creditDateConvention}; this import is set to ${mapping.dateConvention}.`,
+            });
+          }
+        }
+        if (attributionWindow !== definition.attributionWindow) {
+          errors.push({
+            line: lineNum,
+            code: 'ATTRIBUTION_WINDOW_MISMATCH',
+            field: 'attribution_window',
+            message: `Attribution window mismatch: this row has ${attributionWindow}; ${definition.canonicalName} requires ${definition.attributionWindow}.`,
+          });
+          return;
+        }
+      }
+
       conversionFacts.push({
         clientId,
         sourceAccountId: rowSourceAccountId,
@@ -463,7 +501,7 @@ export function validateAndParseCsv(params: {
         conversionValue,
         currency,
         attributionWindow,
-        creditDateConvention: mapping.dateConvention,
+        creditDateConvention,
       });
     }
   });
