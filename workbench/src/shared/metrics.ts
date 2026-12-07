@@ -90,6 +90,8 @@ export function computeOverviewMetrics(params: ComputeOverviewParams): {
   summary: OverviewMetricsSummary;
   dailySeries: OverviewDailyPoint[];
   campaigns: CampaignDrilldownRow[];
+  /** Accounts whose platform conversions in scope exist only as account-level totals. */
+  platformAggregateOnlyAccountIds: string[];
 } {
   const {
     periodStart,
@@ -126,13 +128,6 @@ export function computeOverviewMetrics(params: ComputeOverviewParams): {
     return true;
   });
 
-  const currencies = new Set<string>();
-  scopedCampaignFacts.forEach((f) => currencies.add(f.currency));
-  scopedConversionFacts.forEach((f) => currencies.add(f.currency));
-  const mixedCurrencies = Array.from(currencies);
-  const hasMixedCurrencyError = mixedCurrencies.length > 1 && !fxConfigured;
-  const primaryCurrency = mixedCurrencies.length === 1 ? mixedCurrencies[0] : null;
-
   const hasCampaignCoverage = scopedCampaignFacts.length > 0;
   let totalSpend = 0;
   let totalImpressions = 0;
@@ -145,8 +140,6 @@ export function computeOverviewMetrics(params: ComputeOverviewParams): {
   }
 
   // Separate platform definition vs independent comparison definition
-  // CRITICAL §7 rule: blank campaignId rows represent aggregate coverage and are tracked separately,
-  // never added on top of campaign-grain counts of the same scope.
   const primaryDef = defMap.get(selectedDefinitionId);
   const comparisonDef = comparisonDefinitionId ? defMap.get(comparisonDefinitionId) : undefined;
 
@@ -155,37 +148,45 @@ export function computeOverviewMetrics(params: ComputeOverviewParams): {
     ? scopedConversionFacts.filter((f) => f.definitionId === comparisonDefinitionId)
     : [];
 
-  let platformCampaignGrainCount = 0;
-  let platformCampaignGrainValue = 0;
-  let platformAggregateOnlyCount = 0;
-  let platformAggregateOnlyValue = 0;
+  // Only spend and the conversion definitions on screen can be mixed into one total; other
+  // definitions in another currency must not block spend, CPA or ROAS for this view.
+  const currencies = new Set<string>();
+  scopedCampaignFacts.forEach((f) => currencies.add(f.currency));
+  primaryConvFacts.forEach((f) => currencies.add(f.currency));
+  comparisonConvFacts.forEach((f) => currencies.add(f.currency));
+  const mixedCurrencies = Array.from(currencies).sort();
+  const hasMixedCurrencyError = mixedCurrencies.length > 1 && !fxConfigured;
+  const primaryCurrency = mixedCurrencies.length === 1 ? mixedCurrencies[0] : null;
+
+  // Platform side: a blank campaignId row is the account-level total, never added on top of that
+  // account's campaign rows. The choice is made per source account, so an account that only
+  // reports totals still counts while another account in scope reports by campaign.
+  const platformAccountsWithCampaignRows = new Set(
+    primaryConvFacts.filter((f) => f.campaignId !== null).map((f) => f.sourceAccountId)
+  );
+  const usesPlatformRow = (f: ConversionDailyFact) =>
+    f.campaignId !== null || (!filterCampaignId && !platformAccountsWithCampaignRows.has(f.sourceAccountId));
+
+  let totalPlatformConversions = 0;
+  let totalPlatformValue = 0;
   let platformHasValue = false;
+  let platformExcludedAggregateCount = 0;
+  let platformCampaignGrainCount = 0;
+  const platformAggregateOnlyAccountIds = new Set<string>();
 
   for (const f of primaryConvFacts) {
-    if (f.campaignId === null) {
-      platformAggregateOnlyCount += f.conversions;
-      if (f.conversionValue !== null) {
-        platformAggregateOnlyValue += f.conversionValue;
-        platformHasValue = true;
-      }
-    } else {
-      platformCampaignGrainCount += f.conversions;
-      if (f.conversionValue !== null) {
-        platformCampaignGrainValue += f.conversionValue;
-        platformHasValue = true;
-      }
+    if (f.campaignId !== null) platformCampaignGrainCount += f.conversions;
+    if (!usesPlatformRow(f)) {
+      platformExcludedAggregateCount += f.conversions;
+      continue;
+    }
+    if (f.campaignId === null) platformAggregateOnlyAccountIds.add(f.sourceAccountId);
+    totalPlatformConversions += f.conversions;
+    if (f.conversionValue !== null) {
+      totalPlatformValue += f.conversionValue;
+      platformHasValue = true;
     }
   }
-
-  // If campaign-grain rows exist for primary definition, use campaign-grain sum; otherwise aggregate-only sum.
-  // Never double-add aggregate-only rows onto campaign-grain counts of the same scope.
-  const useCampaignGrainForPrimary = platformCampaignGrainCount > 0 || filterCampaignId != null;
-  const totalPlatformConversions = useCampaignGrainForPrimary
-    ? platformCampaignGrainCount
-    : platformAggregateOnlyCount;
-  const totalPlatformValue = useCampaignGrainForPrimary
-    ? platformCampaignGrainValue
-    : platformAggregateOnlyValue;
 
   let independentConversionsSum = 0;
   let independentValueSum = 0;
@@ -363,7 +364,7 @@ export function computeOverviewMetrics(params: ComputeOverviewParams): {
   }
 
   for (const f of primaryConvFacts) {
-    if (useCampaignGrainForPrimary && f.campaignId === null) continue;
+    if (!usesPlatformRow(f)) continue;
     const pt = dailyMap.get(f.date);
     if (pt) {
       pt.platformConversions += f.conversions;
@@ -460,9 +461,10 @@ export function computeOverviewMetrics(params: ComputeOverviewParams): {
       discrepancyReason,
       currency: primaryCurrency,
       mixedCurrencies,
-      aggregateOnlyConversionCount: platformAggregateOnlyCount,
+      aggregateOnlyConversionCount: platformExcludedAggregateCount,
       campaignGrainConversionCount: platformCampaignGrainCount,
     },
+    platformAggregateOnlyAccountIds: Array.from(platformAggregateOnlyAccountIds).sort(),
     dailySeries: Array.from(dailyMap.values()),
     campaigns,
   };

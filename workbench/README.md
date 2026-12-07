@@ -14,6 +14,8 @@ In the owner workspace, open **Workspace settings → Add Scoped Client**. Enter
 
 Import aggregate campaign and conversion CSVs under **Data & Imports**. If column names differ, use **Map CSV columns**. Preview validation and replacement impact before committing. Select the imported dates in **Overview** and start an audit under **Audits**. Review evidence and record decisions in **Findings**, then create and download a snapshot under **Reports**.
 
+Conversion counting rules: on the ad-platform side a blank `campaign_id` row is that account's total. It counts only for accounts with no campaign rows for that definition, so it is never added on top of campaign rows. On the independent side a blank `campaign_id` row is the unattributed remainder and is added to the attributed rows. Each conversion row must use its definition's attribution window, and the import's credit date must match the definition. Mismatches are rejected at preview. Daily rows keep the source's calendar day. When a source time zone differs from the client's reporting time zone, the import preview, Overview and the AUD-01/AUD-03 evidence say so; days are not shifted.
+
 For the demo walkthrough, use the Velox client. **Load Full Correction (Nov 01–14)** is a valid replacement. Use **Nov 08–14** for the audit and create a report from a completed run. The sample CSVs in `public/samples` cover a subset of the initial Velox datasets. A replacement of a seeded dataset must cover the full active period. For an append-only exercise, adjust the dates to a nonoverlapping period.
 
 ## Storage and operation
