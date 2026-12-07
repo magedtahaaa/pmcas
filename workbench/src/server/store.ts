@@ -2,8 +2,10 @@ import { ensureReferences } from './references.ts';
 import crypto from 'crypto';
 import { evaluateAuditRules, reconcileFindingsFromRun } from '../shared/auditEngine.ts';
 import { type CsvMappingConfig, validateAndParseCsv } from '../shared/csv.ts';
+import { describeTimezoneMismatch } from '../shared/timezones.ts';
 import { computeOverviewMetrics, enumerateDates } from '../shared/metrics.ts';
 import type {
+  ConversionDefinition,
   ActivityLogEntry,
   AuditRun,
   CampaignDailyFact,
@@ -50,6 +52,7 @@ function importMappingKey(mapping: CsvMappingConfig) {
   return crypto.createHash('sha256').update(JSON.stringify({
     parserVersion: 2, dateConvention: mapping.dateConvention, sourceTimezone: mapping.sourceTimezone,
     defaultDefinitionId: mapping.defaultDefinitionId ?? null,
+    ...(mapping.useDefinitionCreditDate ? { useDefinitionCreditDate: true } : {}),
     columnMap: Object.entries(mapping.columnMap ?? {}).sort(([left], [right]) => left.localeCompare(right)),
   })).digest('hex');
 }
@@ -404,6 +407,13 @@ export class PmcasStore {
       sourceAccounts: clientAccounts,
       definitions: clientDefs,
       activeRevisionIds: Array.from(activeRevIds),
+      timezoneNote: describeTimezoneMismatch(
+        activeRevs
+          .filter((r) => r.periodStart <= periodEnd && r.periodEnd >= periodStart)
+          .filter((r) => !params.accountIds?.length || this.revisionAccountIds(r).some((id) => params.accountIds!.includes(id)))
+          .map((r) => r.sourceTimezone),
+        client.reportingTimezone,
+      ),
       ...overview,
     };
   }
@@ -431,6 +441,18 @@ export class PmcasStore {
     };
   }
 
+  private activeDefinitionLookups(clientId: string) {
+    const defByKey: Record<string, string> = Object.create(null);
+    const definitionsById: Record<string, ConversionDefinition> = Object.create(null);
+    this.data.conversionDefinitions
+      .filter((d) => d.clientId === clientId && d.active)
+      .forEach((d) => {
+        defByKey[d.sourceEventKey] = d.id;
+        definitionsById[d.id] = d;
+      });
+    return { defByKey, definitionsById };
+  }
+
   previewCsvImport(params: {
     userId: string;
     clientId: string;
@@ -451,12 +473,7 @@ export class PmcasStore {
       throw new HttpError(404, 'SOURCE_ACCOUNT_NOT_FOUND', 'Scoped source account not found.');
     }
 
-    const defByKey: Record<string, string> = Object.create(null);
-    this.data.conversionDefinitions
-      .filter((d) => d.clientId === client.id && d.active)
-      .forEach((d) => {
-        defByKey[d.sourceEventKey] = d.id;
-      });
+    const { defByKey, definitionsById } = this.activeDefinitionLookups(client.id);
 
     const validation = validateAndParseCsv({
       rawCsv: params.rawCsv,
@@ -469,6 +486,7 @@ export class PmcasStore {
       allowedExternalAccountIds: params.type === 'campaign_csv' ? [account.externalAccountId] : this.data.sourceAccounts.filter((source) => source.clientId === client.id).map((source) => source.externalAccountId),
       mapping: params.mapping,
       definitionByEventKey: defByKey,
+      definitionsById,
     });
 
     const importedAccountIds = [...new Set((params.type === 'campaign_csv'
@@ -524,6 +542,8 @@ export class PmcasStore {
             ]
           : []),
       ],
+      warnings: [describeTimezoneMismatch([params.mapping.sourceTimezone], client.reportingTimezone)]
+        .filter((warning): warning is string => warning !== null),
       previewRows: validation.previewRows,
       willReplaceRevisions: overlappingActive.map((r) => ({
         id: r.id,
@@ -605,12 +625,7 @@ export class PmcasStore {
       return { job, revision: sameFileRev, idempotentReplay: true };
     }
 
-    const defByKey: Record<string, string> = Object.create(null);
-    this.data.conversionDefinitions
-      .filter((d) => d.clientId === client.id && d.active)
-      .forEach((d) => {
-        defByKey[d.sourceEventKey] = d.id;
-      });
+    const { defByKey, definitionsById } = this.activeDefinitionLookups(client.id);
 
     const validation = validateAndParseCsv({
       rawCsv: normalizedCsv,
@@ -623,6 +638,7 @@ export class PmcasStore {
       allowedExternalAccountIds: params.type === 'campaign_csv' ? [account.externalAccountId] : this.data.sourceAccounts.filter((source) => source.clientId === client.id).map((source) => source.externalAccountId),
       mapping: params.mapping,
       definitionByEventKey: defByKey,
+      definitionsById,
     });
 
     const now = new Date().toISOString();
