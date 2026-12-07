@@ -1,6 +1,6 @@
 import { ensureReferences } from './references.ts';
 import crypto from 'crypto';
-import { evaluateAuditRules, reconcileFindingsFromRun } from '../shared/auditEngine.ts';
+import { auditScopeKey, evaluateAuditRules, reconcileFindingsFromRun } from '../shared/auditEngine.ts';
 import { type CsvMappingConfig, validateAndParseCsv } from '../shared/csv.ts';
 import { describeTimezoneMismatch } from '../shared/timezones.ts';
 import { computeOverviewMetrics, enumerateDates } from '../shared/metrics.ts';
@@ -884,6 +884,9 @@ export class PmcasStore {
       definitionId: params.definitionId,
       comparisonDefinitionId: params.comparisonDefinitionId,
       scopeAccountIds: params.scopeAccountIds,
+      scopeKey: auditScopeKey(params.scopeAccountIds, this.data.sourceAccounts
+        .filter((account) => account.clientId === client.id && account.status !== 'disconnected')
+        .map((account) => account.id)),
       revisionIds: activeRevIds,
       ruleConfigVersion: ruleConfig.version,
       status: 'queued',

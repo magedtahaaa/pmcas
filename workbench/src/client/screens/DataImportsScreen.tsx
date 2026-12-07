@@ -217,7 +217,7 @@ export function DataImportsScreen({ clientId, role }: DataImportsScreenProps) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          {translate(inventory?.client.name)} {translate("· Data & CSV Imports")}
+          {inventory?.client.name} {translate("· Data & CSV Imports")}
               </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {translate("Validate campaign or independent conversion CSVs, preview revision replacement impact, and track source freshness.")}
@@ -304,7 +304,7 @@ export function DataImportsScreen({ clientId, role }: DataImportsScreenProps) {
               >
                 {inventory.sourceAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
-                    {translate(acc.label)} ({translate(acc.currency)})
+                    {acc.label} ({translate(acc.currency)})
                   </option>
                 ))}
               </select>
@@ -491,8 +491,8 @@ export function DataImportsScreen({ clientId, role }: DataImportsScreenProps) {
                 {inventory.sourceAccounts.map((acc) => (
                   <tr key={acc.id}>
                     <td className="py-3 px-6">
-                      <div className="font-medium text-slate-900 dark:text-slate-100">{translate(acc.label)}</div>
-                      <div className="text-xs font-mono text-slate-500">{translate(acc.externalAccountId)}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{acc.label}</div>
+                      <div className="text-xs font-mono text-slate-500">{acc.externalAccountId}</div>
                     </td>
                     <td className="py-3 px-4 text-xs font-mono">{translate(acc.mode)}</td>
                     <td className="py-3 px-4 text-xs font-mono">{translate(acc.currency)} · {translate(acc.timezone)}</td>
@@ -538,7 +538,7 @@ export function DataImportsScreen({ clientId, role }: DataImportsScreenProps) {
                 {inventory.revisions.map((rev) => (
                   <tr key={rev.id}>
                     <td className="py-3 px-6 font-mono text-slate-900 dark:text-slate-100">{translate(rev.id)}</td>
-                    <td className="py-3 px-3">{translate(rev.fileName)}</td>
+                    <td className="py-3 px-3">{rev.fileName}</td>
                     <td className="py-3 px-3 font-mono">{translate(rev.type)}</td>
                     <td className="py-3 px-3 font-mono">
                       {translate(rev.periodStart ? `${rev.periodStart}..${rev.periodEnd}` : '—')}

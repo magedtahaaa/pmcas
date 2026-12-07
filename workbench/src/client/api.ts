@@ -1,4 +1,5 @@
 import { registerReferences, clearReferences } from './references.ts';
+import { clearProtectedUserText, protectUserText } from './localize.ts';
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -18,7 +19,10 @@ let inMemoryToken: string | null = null;
 
 export function setAuthToken(token: string | null) {
   inMemoryToken = token;
-  if (token === null) clearReferences();
+  if (token === null) {
+    clearReferences();
+    clearProtectedUserText();
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -58,6 +62,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (contentType.includes('application/json')) {
     const data = await res.json();
     registerReferences(data);
+    protectUserText(data);
     return data as T;
   }
   return (await res.text()) as unknown as T;

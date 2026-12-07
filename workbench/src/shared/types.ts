@@ -214,6 +214,9 @@ export interface AuditRun {
   definitionId: string;
   comparisonDefinitionId: string | null;
   scopeAccountIds: string[];
+  /** 'all_accounts' when the run covered every connected account of the client, so finding
+   * identity does not change when accounts are added or disconnected. */
+  scopeKey?: string;
   revisionIds: string[];
   ruleConfigVersion: number;
   status: 'queued' | 'running' | 'completed' | 'failed';

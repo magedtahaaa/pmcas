@@ -144,10 +144,10 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                      {translate(p.name)}
+                      {p.name}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
-                      {translate(p.email)} · {translate(p.roleLabel)}
+                      {p.email} · {translate(p.roleLabel)}
                     </div>
                   </div>
                   <button

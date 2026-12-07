@@ -212,7 +212,7 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            {translate(client.name)} · {translate(t(locale, 'navOverview'))}
+            {client.name} · {translate(t(locale, 'navOverview'))}
           </h1>
           <p className="mt-1 text-xs font-mono text-slate-500 dark:text-slate-400">
             {translate("Scope:")}{' '}{translate(periodStart)} {translate("to")}{' '}{translate(periodEnd)} {translate("· TZ")}{' '}{translate(client.reportingTimezone)} {translate("· Currency")}{' '}{translate(currency)} {translate("· Revisions")}{' '}{translate(data.activeRevisionIds.length)} {translate("active")}
@@ -326,7 +326,7 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
               <option value="">{translate("All scoped accounts")}</option>
               {data.sourceAccounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
-                  {translate(acc.label)}
+                  {acc.label}
                 </option>
               ))}
             </select>
@@ -575,10 +575,10 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
                     }`}
                   >
                     <td className="py-3 px-6">
-                      <div className="font-medium text-slate-900 dark:text-slate-100">{translate(row.campaignName)}</div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{translate(row.campaignId)}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{row.campaignName}</div>
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{row.campaignId}</div>
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-400">{translate(row.sourceLabel)}</td>
+                    <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-400">{row.sourceLabel}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{translate(row.spend.toFixed(2))} {translate(row.currency)}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{translate(row.clicks.toLocaleString())}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">

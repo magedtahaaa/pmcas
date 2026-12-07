@@ -63,7 +63,7 @@ export function WorkspacesScreen({
               <Building2 className="h-4 w-4 text-slate-500" aria-hidden="true" />
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  {translate(entry.workspace.name)}
+                  {entry.workspace.name}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                   {translate(entry.workspace.id)} {translate("· Default TZ:")}{' '}{translate(entry.workspace.defaultTimezone)} · {translate(entry.clients.length)} {translate("authorized client(s)")}
@@ -103,7 +103,7 @@ export function WorkspacesScreen({
                     >
                       <td className="py-3.5 px-6">
                         <div className="font-medium text-slate-900 dark:text-slate-100">
-                          {translate(client.name)}
+                          {client.name}
                         </div>
                         <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                           {translate(client.id)}

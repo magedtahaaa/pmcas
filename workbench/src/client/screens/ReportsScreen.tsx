@@ -155,7 +155,7 @@ export function ReportsScreen({ clientId, role }: ReportsScreenProps) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          {translate(client?.name)} {translate("· Snapshot Reports & Exports")}
+          {client?.name} {translate("· Snapshot Reports & Exports")}
               </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {translate("Immutable reports bound to audit runs and dataset revisions. Historical reports reproduce prior revisions even after newer corrections.")}

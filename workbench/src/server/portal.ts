@@ -3,7 +3,7 @@ import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import { HttpError, type PmcasStore } from './store.ts';
 import { plans } from '../shared/plans.ts';
-import { translateForLocale } from '../client/localize.ts';
+import { collectUserText, translateForLocale } from '../client/localize.ts';
 
 const planId = z.enum(['audit', 'follow-up', 'teams']);
 
@@ -141,7 +141,8 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
         'Independent Conversions: ' + (report.snapshotMetrics.independentConversions.value ?? 'Unavailable'),
         '', ...report.snapshotFindings.map((finding) => finding.title + ' · ' + finding.severity + ' · ' + finding.status)];
       res.setHeader('Content-Disposition', 'attachment; filename="' + reference + '.txt"');
-      res.type('text/plain').send(translateForLocale(lines.map(safe).join('\n'), req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar'));
+      res.type('text/plain').send(translateForLocale(lines.map(safe).join('\n'), req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar',
+        [client.name, report.title, ...collectUserText(report)].map(safe)));
     } catch (error) { next(error); }
   });
 

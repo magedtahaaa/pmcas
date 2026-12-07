@@ -611,6 +611,14 @@ export function buildFindingFingerprint(clientId: string, ruleId: RuleId, scopeK
   return `${clientId}::${ruleId}::${scopeKey}::${definitionId}`;
 }
 
+/** A run over every connected account is the client's whole scope; otherwise the explicit list. */
+export function auditScopeKey(scopeAccountIds: string[], connectedAccountIds: string[]): string {
+  const requested = new Set(scopeAccountIds);
+  if (requested.size === 0) return 'all_accounts';
+  const coversAll = connectedAccountIds.length > 0 && connectedAccountIds.every((id) => requested.has(id));
+  return coversAll ? 'all_accounts' : [...requested].sort().join(',');
+}
+
 export function reconcileFindingsFromRun(params: {
   run: AuditRun;
   existingFindings: Finding[];
@@ -619,7 +627,8 @@ export function reconcileFindingsFromRun(params: {
   idFactory: () => string;
 }): Finding[] {
   const { run, existingFindings, actorId, actorName, idFactory } = params;
-  const scopeKey = run.scopeAccountIds.length > 0 ? [...run.scopeAccountIds].sort().join(',') : 'all_accounts';
+  const legacyScopeKey = run.scopeAccountIds.length > 0 ? [...run.scopeAccountIds].sort().join(',') : 'all_accounts';
+  const scopeKey = run.scopeKey ?? legacyScopeKey;
   const now = run.completedAt ?? new Date().toISOString();
   const updated = existingFindings.map((f) => ({
     ...f,
@@ -629,7 +638,18 @@ export function reconcileFindingsFromRun(params: {
 
   for (const res of run.results) {
     const fp = buildFindingFingerprint(run.clientId, res.ruleId, scopeKey, run.definitionId);
-    const existing = updated.find((f) => f.fingerprint === fp);
+    let existing = updated.find((f) => f.fingerprint === fp);
+    if (!existing && scopeKey === 'all_accounts') {
+      // Findings created before scope keys existed were keyed by the account list of that day.
+      // Adopt the most recent one for this rule and definition instead of opening a duplicate.
+      const prefix = `${run.clientId}::${res.ruleId}::`;
+      const suffix = `::${run.definitionId}`;
+      existing = updated
+        .filter((f) => f.fingerprint.startsWith(prefix) && f.fingerprint.endsWith(suffix) &&
+          !updated.some((other) => other !== f && other.fingerprint === fp))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      if (existing) existing.fingerprint = fp;
+    }
 
     if (res.status === 'fail') {
       if (!existing) {
@@ -699,8 +719,8 @@ export function reconcileFindingsFromRun(params: {
         existing.description = res.reason;
         existing.updatedAt = now;
 
-        // Reopen if previously verified or dismissed
-        if (existing.status === 'verified' || existing.status === 'dismissed') {
+        // Reopen if previously resolved, verified or dismissed: the problem is back.
+        if (existing.status === 'resolved' || existing.status === 'verified' || existing.status === 'dismissed') {
           const prevStatus = existing.status;
           existing.status = 'open';
           existing.rowVersion += 1;

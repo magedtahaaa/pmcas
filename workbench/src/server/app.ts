@@ -1,6 +1,6 @@
 import { portalRouter } from './portal.ts';
 import { decorateReferences } from './references.ts';
-import { translateForLocale } from '../client/localize.ts';
+import { collectUserText, translateForLocale } from '../client/localize.ts';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -612,7 +612,7 @@ export function createPmcasApp(providedStore?: PmcasStore) {
       res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${store.ensureReferences()[report.id]}.md"`);
       const language = req.get('Accept-Language')?.split(',')[0].startsWith('ar') ? 'ar' : 'en';
-      return res.send(translateForLocale(lines.join('\n'), language));
+      return res.send(translateForLocale(lines.join('\n'), language, [client.name, report.title, ...collectUserText(report)]));
     } catch (err) {
       next(err);
     }
