@@ -292,3 +292,85 @@ test('Portal: isolated registration, reviewed activation, published-only reports
     await current.close();
   }
 });
+
+test('Security: credential-path spellings share one rate-limit bucket and download variants cannot skip the export log', async () => {
+  const namespace = 'test-paths-' + randomUUID();
+  const current = await start(true, namespace);
+  try {
+    for (const path of ['/auth/login', '/auth/LOGIN', '/auth/login/', '/auth/Login/']) {
+      for (let index = 0; index < 3; index++) {
+        const response = await current.request(path, { body: { email: 'unknown@example.invalid', password: 'wrong-passcode' } });
+        assert.notEqual(response.status, 429, path);
+      }
+    }
+    assert.equal((await current.request('/auth/login', { body: { email: 'unknown@example.invalid', password: 'wrong-passcode' } })).status, 429);
+    assert.equal((await current.request('/auth/LOGIN/', { body: { email: 'unknown@example.invalid', password: 'wrong-passcode' } })).status, 429);
+
+    const admin = session(await current.request('/auth/demo-signin', { body: { userId: 'user-nadia' } }));
+    const exports = async () => (await current.db.pool.query(
+      `SELECT count(*)::int AS n FROM "WorkbenchState" s, jsonb_array_elements(s.state->'data'->'activityLog') e
+       WHERE s.id = $1 AND e->>'event' = 'report_exported'`, [namespace])).rows[0].n as number;
+    const before = await exports();
+    const download = '/clients/client-velox/reports/rep-velox-init/download';
+    for (const variant of [download + '/', download.replace('download', 'DOWNLOAD')]) {
+      assert.equal((await current.request(variant, { cookie: admin })).status, 404, variant);
+    }
+    assert.equal(await exports(), before);
+    assert.equal((await current.request(download, { cookie: admin })).status, 200);
+    assert.equal(await exports(), before + 1);
+  } finally {
+    await current.db.pool.query('DELETE FROM "WorkbenchState" WHERE id = $1', [namespace]);
+    await current.close();
+  }
+});
+
+test('Gemini draft summary runs outside the database lock and still saves the draft', async () => {
+  const namespace = 'test-gemini-' + randomUUID();
+  const env = { ...process.env };
+  const realFetch = globalThis.fetch;
+  let providerCalls = 0;
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (!url.includes('generativelanguage.googleapis.com')) return realFetch(input, init);
+    providerCalls++;
+    await released;
+    const text = JSON.stringify({ summaryText: 'Synthetic draft summary.', citedFindingIds: [] });
+    return new Response(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  Object.assign(process.env, { PMCAS_ENABLE_GEMINI_SUMMARY: 'true', PMCAS_GEMINI_MODEL: 'synthetic-test-model', GEMINI_API_KEY: 'synthetic-test-key' });
+  const current = await start(true, namespace);
+  try {
+    const draftPath = '/clients/client-velox/reports/rep-velox-init/draft-summary';
+    const viewer = session(await current.request('/auth/demo-signin', { body: { userId: 'user-elena' } }));
+    assert.equal((await current.request(draftPath, { cookie: viewer, body: {} })).status, 403);
+    assert.equal(providerCalls, 0, 'unauthorized requests must not reach the provider');
+
+    const admin = session(await current.request('/auth/demo-signin', { body: { userId: 'user-nadia' } }));
+    const pending = current.request(draftPath, { cookie: admin, body: {} });
+    for (let wait = 0; providerCalls === 0 && wait < 100; wait++) await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(providerCalls, 1);
+
+    // While the provider call is outstanding, another write must still commit promptly.
+    const write = current.request('/auth/demo-signin', { body: { userId: 'user-omar' } });
+    const outcome = await Promise.race([write.then((response) => response.status), new Promise((resolve) => setTimeout(() => resolve('blocked'), 2000))]);
+    assert.equal(outcome, 200);
+
+    release();
+    const drafted = await json(await pending, 200);
+    assert.equal(drafted.report.geminiDraftSummary, 'Synthetic draft summary.');
+    assert.equal(drafted.report.geminiApproved, false);
+    const stored = await current.db.pool.query(
+      `SELECT r->>'geminiDraftSummary' AS summary FROM "WorkbenchState" s, jsonb_array_elements(s.state->'data'->'reports') r
+       WHERE s.id = $1 AND r->>'id' = 'rep-velox-init'`, [namespace]);
+    assert.equal(stored.rows[0].summary, 'Synthetic draft summary.');
+  } finally {
+    release();
+    globalThis.fetch = realFetch;
+    process.env = env;
+    await current.db.pool.query('DELETE FROM "WorkbenchState" WHERE id = $1', [namespace]);
+    await current.close();
+  }
+});

@@ -9,7 +9,8 @@ const planId = z.enum(['audit', 'follow-up', 'teams']);
 
 export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
   respondWithSession: (res: Response, result: { user: unknown; token: string }) => unknown) {
-  const router = Router();
+  // Match the parent app: exact, case-sensitive paths only.
+  const router = Router({ caseSensitive: true, strict: true });
 
   function profileFor(userId: string) {
     const profile = store.data.portalProfiles?.find((entry) => entry.userId === userId);
