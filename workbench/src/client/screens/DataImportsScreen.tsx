@@ -31,6 +31,7 @@ interface PreviewResponse {
   rowCount: number;
   errors: ImportRowError[];
   previewRows: Record<string, string>[];
+  warnings: string[];
   willReplaceRevisions: Array<{
     id: string;
     fileName: string;
@@ -424,6 +425,12 @@ export function DataImportsScreen({ clientId, role }: DataImportsScreenProps) {
                     {translate("Matches active revision")}{' '}{translate(preview.idempotentDuplicateRevisionId)} {translate("(idempotent)")}</span>
                 )}
               </div>
+
+              {preview.warnings.map((warning) => (
+                <div key={warning} role="note" className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md text-xs text-amber-900 dark:text-amber-200">
+                  {translate(warning)}
+                </div>
+              ))}
 
               {preview.willReplaceRevisions.length > 0 && (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md text-xs text-amber-900 dark:text-amber-200">

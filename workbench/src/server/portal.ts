@@ -111,7 +111,7 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
       }).strict().parse(req.body);
       const params = {
         ...input, userId: req.authUserId!, clientId: client.id,
-        mapping: { dateConvention: 'click_date' as const, sourceTimezone: client.reportingTimezone },
+        mapping: { dateConvention: 'click_date' as const, sourceTimezone: client.reportingTimezone, useDefinitionCreditDate: true },
       };
       if (req.params.action === 'preview') return res.json(store.previewCsvImport(params));
       if (req.params.action !== 'commit') throw new HttpError(404, 'NOT_FOUND', 'Resource not found.');
