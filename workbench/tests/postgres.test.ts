@@ -374,3 +374,36 @@ test('Gemini draft summary runs outside the database lock and still saves the dr
     await current.close();
   }
 });
+
+test('Consulting: session resolver for /consulting pages and summary limited to authorized clients', async () => {
+  const namespace = 'test-consulting-' + randomUUID();
+  const brandId = 'test-brand-' + randomUUID();
+  const current = await start(true, namespace);
+  try {
+    const admin = session(await current.request('/auth/demo-signin', { body: { userId: 'user-nadia' } }));
+    const analyst = session(await current.request('/auth/demo-signin', { body: { userId: 'user-omar' } }));
+    assert.equal(await current.db.resolveSessionUser(undefined), null);
+    assert.equal(await current.db.resolveSessionUser('pmcas_demo_session=forged'), null);
+    assert.equal((await current.db.resolveSessionUser(admin))?.id, 'user-nadia');
+    assert.equal(await current.db.consultingSummary(undefined), null);
+
+    // Linked through the owner-workspace id; the demo id must still resolve to it.
+    await current.db.pool.query(
+      `INSERT INTO "Brand" (id, name, "workbenchClientId", "updatedAt") VALUES ($1, 'Test brand', 'sample-client-velox', CURRENT_TIMESTAMP)`,
+      [brandId],
+    );
+    const forAdmin = await current.db.consultingSummary(admin);
+    const velox = forAdmin?.find((entry) => entry.clientId === 'client-velox');
+    assert.equal(velox?.brandId, brandId);
+    assert.equal(velox?.latestAudit, null);
+    assert.ok((velox?.dataChecks.openFindings ?? 0) > 0);
+    assert.ok(forAdmin?.some((entry) => entry.clientId === 'client-lumen'));
+
+    const forAnalyst = await current.db.consultingSummary(analyst);
+    assert.ok(forAnalyst?.every((entry) => entry.clientId !== 'client-lumen'), 'analyst must not see unauthorized clients');
+  } finally {
+    await current.db.pool.query('DELETE FROM "Brand" WHERE id = $1', [brandId]);
+    await current.db.pool.query('DELETE FROM "WorkbenchState" WHERE id = $1', [namespace]);
+    await current.close();
+  }
+});

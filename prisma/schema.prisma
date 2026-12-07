@@ -122,6 +122,8 @@ model Brand {
   mainChannels      String[]      @default([])
   mainGoal          String?
   notes             String?
+  /// Client id in the client-performance workspace (Workbench) this brand belongs to, if linked.
+  workbenchClientId String?       @unique
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 

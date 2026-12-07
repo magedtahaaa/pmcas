@@ -1,63 +1,58 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 
-import { Sidebar } from "@/components/layout/sidebar";
+import { activeNavItemId, navBreadcrumb } from "@/branding/navigation";
+import { Sidebar, type ShellUser } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
-import { cn } from "@/lib/utils";
+import { useSharedWorkspace } from "@/components/layout/use-shared-workspace";
+import { useI18n } from "@/lib/i18n/client";
+import { CONSULTING_BASE_PATH } from "@/lib/routing";
 
-const SIDEBAR_STORAGE_KEY = "pmcas:sidebar-collapsed";
-
-export function AppShell({ children }: { children: React.ReactNode }) {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-
-  useEffect(() => {
-    const frameId = window.requestAnimationFrame(() => {
-      let storedValue: string | null = null;
-
-      try {
-        storedValue = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
-      } catch {
-        storedValue = null;
-      }
-
-      if (storedValue === "true") {
-        setIsSidebarCollapsed(true);
-      }
-    });
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-    };
-  }, []);
-
-  function toggleSidebar() {
-    setIsSidebarCollapsed((currentValue) => {
-      const nextValue = !currentValue;
-
-      try {
-        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(nextValue));
-      } catch {
-        // The layout still works if browser storage is unavailable.
-      }
-
-      return nextValue;
-    });
-  }
+/** Same frame as the client-performance pages: 56px header, 256px sidebar, one navigation map. */
+export function AppShell({ children, user }: { children: React.ReactNode; user: ShellUser }) {
+  const pathname = usePathname();
+  const { locale, t } = useI18n();
+  // The mobile menu belongs to the page it was opened on, so it closes by itself on navigation.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
+  const { clients, activeClient, adminWorkspaceId, selectClient } = useSharedWorkspace();
+  const fullPath = `${CONSULTING_BASE_PATH}${pathname === "/" ? "" : pathname}`;
+  const activeNavId = activeNavItemId(fullPath);
+  const breadcrumb = navBreadcrumb(fullPath, locale);
 
   return (
-    <div
-      className={cn(
-        "min-h-screen bg-background md:grid md:items-start md:transition-[grid-template-columns] md:duration-200 md:ease-out",
-        isSidebarCollapsed
-          ? "md:grid-cols-[84px_minmax(0,1fr)]"
-          : "md:grid-cols-[280px_minmax(0,1fr)]",
-      )}
-    >
-      <Sidebar isCollapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
-      <div className="min-w-0 md:min-h-screen">
-        <Topbar />
-        <main className="mx-auto w-full max-w-[1520px] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen flex-col bg-background">
+      <Topbar menuOpen={menuOpen} onToggleMenu={() => setMenuPath(menuOpen ? null : pathname)} activeClient={activeClient} />
+      <div className="relative flex flex-1">
+        {menuOpen ? (
+          <button
+            type="button"
+            aria-label={t("Close navigation menu")}
+            onClick={() => setMenuPath(null)}
+            className="fixed inset-x-0 bottom-0 top-14 z-10 bg-black/40 lg:hidden"
+          />
+        ) : null}
+        <Sidebar
+          open={menuOpen}
+          activeNavId={activeNavId}
+          clients={clients}
+          activeClient={activeClient}
+          adminWorkspaceId={adminWorkspaceId}
+          onSelectClient={selectClient}
+          user={user}
+        />
+        <main className="min-w-0 max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
+          {breadcrumb ? (
+            <nav aria-label={t("Breadcrumb")} className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>{breadcrumb.group}</span>
+              <span aria-hidden="true">›</span>
+              <span aria-current="page" className="font-medium text-foreground">
+                {breadcrumb.page}
+              </span>
+            </nav>
+          ) : null}
           {children}
         </main>
       </div>

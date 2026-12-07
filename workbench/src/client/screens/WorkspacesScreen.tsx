@@ -2,6 +2,7 @@ import { translate } from '../localize.ts';
 import React from 'react';
 import { ArrowRight, Building2, Lock } from 'lucide-react';
 import { Client, Role, Workspace } from '../../shared/types.ts';
+import { ConsultingScore, DataCheckStatus, useConsultingSummary } from '../consultingSummary.tsx';
 
 export interface AuthorizedWorkspaceEntry {
   workspace: Workspace;
@@ -28,6 +29,7 @@ export function WorkspacesScreen({
   onSelectClient,
   onOpenSettings,
 }: WorkspacesScreenProps) {
+  const summary = useConsultingSummary();
   if (workspaces.length === 0) {
     return (
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-8 text-center">
@@ -46,10 +48,10 @@ export function WorkspacesScreen({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          {translate("Authorized Workspaces & Clients")}
+          {translate("Clients overview")}
               </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          {translate("Selecting a client resets active filters and clears prior client data from memory.")}
+          {translate("Every client in one place: data-check status and consulting audit score. Open a client to see its performance, or go to its consulting audit.")}
               </p>
       </div>
 
@@ -82,20 +84,19 @@ export function WorkspacesScreen({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-start border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/40">
-                  <th className="py-3 px-6">{translate("Client")}</th>
-                  <th className="py-3 px-4">{translate("Currency")}</th>
-                  <th className="py-3 px-4">{translate("Reporting Timezone")}</th>
-                  <th className="py-3 px-4">{translate("Role")}</th>
-                  <th className="py-3 px-4">{translate("Export Grant")}</th>
-                  <th className="py-3 px-6 text-right">{translate("Action")}</th>
+                  <th className="py-3 px-6 text-start">{translate("Client")}</th>
+                  <th className="py-3 px-4 text-start">{translate("Data checks")}</th>
+                  <th className="py-3 px-4 text-start">{translate("Consulting audit")}</th>
+                  <th className="py-3 px-6 text-end">{translate("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
                 {entry.clients.map((client) => {
                   const isCurrent = client.id === activeClientId;
+                  const status = summary?.get(client.id);
                   return (
                     <tr
                       key={client.id}
@@ -105,35 +106,38 @@ export function WorkspacesScreen({
                         <div className="font-medium text-slate-900 dark:text-slate-100">
                           {client.name}
                         </div>
-                        <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                          {translate(client.id)}
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          <bdi className="font-mono">{client.reportingCurrency}</bdi> · {translate(ROLE_LABELS[client.role])}
+                          {client.canExport ? null : <> · {translate('View-only (No export)')}</>}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                        {translate(client.reportingCurrency)}
+                      <td className="py-3.5 px-4">
+                        <DataCheckStatus entry={status} />
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-400">
-                        {translate(client.reportingTimezone)}
+                      <td className="py-3.5 px-4">
+                        <ConsultingScore entry={status} />
                       </td>
-                      <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300">
-                        {translate(ROLE_LABELS[client.role])}
-                      </td>
-                      <td className="py-3.5 px-4 text-xs font-mono text-slate-600 dark:text-slate-400">
-                        {translate(client.canExport ? 'Granted' : 'View-only (No export)')}
-                      </td>
-                      <td className="py-3.5 px-6 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onSelectClient(client.id)}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
-                            isCurrent
-                              ? 'bg-primary text-on-primary hover:bg-primary-hover'
-                              : 'border border-slate-300 dark:border-slate-700 hover:border-primary hover:text-primary transition-colors'
-                          }`}
-                        >
-                          <span>{translate(isCurrent ? 'Open current' : 'Select client')}</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                      <td className="py-3.5 px-6">
+                        <div className="flex items-center justify-end gap-2">
+                          <a
+                            href={`/consulting/brands/by-client/${encodeURIComponent(client.id)}`}
+                            className="inline-flex items-center px-3 py-2 min-h-[40px] text-xs font-medium rounded-md whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-primary"
+                          >
+                            {translate('Consulting audit')}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => onSelectClient(client.id)}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
+                              isCurrent
+                                ? 'bg-primary text-on-primary hover:bg-primary-hover'
+                                : 'border border-slate-300 dark:border-slate-700 hover:border-primary hover:text-primary transition-colors'
+                            }`}
+                          >
+                            <span>{translate(isCurrent ? 'Open current' : 'Select client')}</span>
+                            <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

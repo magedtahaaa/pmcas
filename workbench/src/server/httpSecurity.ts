@@ -27,8 +27,10 @@ export function localHttpSecurity(port: number, production: boolean, publicOrigi
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     if (production) {
       if (publicOrigin?.protocol === 'https:') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+      // The consulting track (Next.js) hydrates with inline scripts; everything else keeps script-src 'self'.
+      const consulting = req.path === '/consulting' || req.path.startsWith('/consulting/');
       res.setHeader('Content-Security-Policy', [
-        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+        "default-src 'self'", consulting ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'", "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'",
         "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'", "form-action 'self'",
       ].join('; '));
@@ -44,7 +46,8 @@ export function localHttpSecurity(port: number, production: boolean, publicOrigi
         res.status(403).json({ error: { code: 'UNTRUSTED_ORIGIN', message: 'Untrusted request origin.' } });
         return;
       }
-      if (!req.is('application/json')) {
+      // JSON-only applies to the API; consulting pages post forms and server actions (same-origin checked above).
+      if (req.path.startsWith('/api/') && !req.is('application/json')) {
         res.status(415).json({ error: { code: 'JSON_REQUIRED', message: 'Use application/json.' } });
         return;
       }

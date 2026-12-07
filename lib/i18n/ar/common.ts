@@ -17,6 +17,16 @@ export const commonAr: Record<string, string> = {
   Expand: "توسيع",
   Collapse: "تصغير",
 
+  // Unified shell
+  "Active client": "العميل الحالي",
+  "Select client...": "اختر عميلًا…",
+  "Workspace navigation": "قائمة التنقل",
+  "Primary sections": "الأقسام الرئيسية",
+  "Toggle navigation menu": "فتح القائمة",
+  "Close navigation menu": "إغلاق القائمة",
+  "Sign out": "تسجيل الخروج",
+  Breadcrumb: "مسار الصفحة",
+
   // Navigation
   Workspace: "مساحة العمل",
   Reports: "التقارير",

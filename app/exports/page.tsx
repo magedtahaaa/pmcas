@@ -18,6 +18,7 @@ import {
   getExportCenterData,
 } from "@/lib/export";
 import { getI18n } from "@/lib/i18n/server";
+import { withBasePath } from "@/lib/routing";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function ExportsPage({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form action="/exports" className="flex flex-col gap-3 lg:flex-row lg:items-end">
+              <form action={withBasePath("/exports")} className="flex flex-col gap-3 lg:flex-row lg:items-end">
                 <label className="min-w-0 flex-1 space-y-2">
                   <span className="text-sm font-medium text-foreground">{t("Audit")}</span>
                   <select
@@ -146,6 +147,7 @@ export default async function ExportsPage({
               {selectedAudit ? (
                 <Button asChild size="lg" className="w-full justify-start lg:w-auto">
                   <Link
+                    prefetch={false}
                     href={`/exports/download?auditId=${encodeURIComponent(
                       selectedAudit.id,
                     )}&type=${FULL_AUDIT_WORKBOOK_DOWNLOAD_TYPE}`}
@@ -215,6 +217,7 @@ export default async function ExportsPage({
                     {selectedAudit ? (
                       <Button asChild className="w-full justify-start">
                         <Link
+                          prefetch={false}
                           href={`/exports/download?auditId=${encodeURIComponent(
                             selectedAudit.id,
                           )}&type=${definition.downloadType}`}
@@ -297,6 +300,7 @@ export default async function ExportsPage({
                       {selectedAudit ? (
                         <Button asChild variant="outline" className="w-full justify-start">
                           <Link
+                            prefetch={false}
                             href={`/exports/download?auditId=${encodeURIComponent(
                               selectedAudit.id,
                             )}&type=${definition.type}`}

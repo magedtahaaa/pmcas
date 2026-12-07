@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -30,11 +31,67 @@ app.use('/api', express.json({ limit: '6mb' }));
 app.use('/api', (error: { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   res.status(error.status === 413 ? 413 : 400).json({ error: { code: 'INVALID_REQUEST', message: 'The request is malformed or too large.' } });
 });
+// Consulting status per client for the home table and client overview (read-only, same session).
+app.get('/api/consulting/summary', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const clients = await db.consultingSummary(req.headers.cookie, req.headers.authorization);
+    if (!clients) {
+      res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } });
+      return;
+    }
+    res.json({ clients });
+  } catch {
+    res.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Unable to read consulting data from PostgreSQL.' } });
+  }
+});
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api/')) return next();
   return void db.handleApi(req, res);
 });
-if (process.argv.includes('--production')) {
+// Consulting track (Next.js, basePath /consulting) runs inside this server: one origin, one sign-in.
+const production = process.argv.includes('--production');
+const repoRoot = path.resolve(root, '..');
+const createNextApp = createRequire(path.join(repoRoot, 'package.json'))('next') as (options: { dev: boolean; dir: string }) => {
+  prepare: () => Promise<void>;
+  getRequestHandler: () => (req: express.Request, res: express.Response) => Promise<void>;
+};
+const consultingApp = createNextApp({ dev: !production, dir: repoRoot });
+await consultingApp.prepare();
+const handleConsulting = consultingApp.getRequestHandler();
+const USER_HEADERS = ['x-pmcas-user-name', 'x-pmcas-user-email'];
+
+app.use(async (req, res, next) => {
+  if (req.path !== '/consulting' && !req.path.startsWith('/consulting/')) return next();
+  for (const header of USER_HEADERS) delete req.headers[header];
+  // Next.js build assets need no session; every page, action and download does.
+  if (!req.path.startsWith('/consulting/_next/')) {
+    let user: Awaited<ReturnType<typeof db.resolveSessionUser>> = null;
+    try {
+      user = await db.resolveSessionUser(req.headers.cookie);
+    } catch {
+      res.status(503).send('PMCAS is waiting for PostgreSQL.');
+      return;
+    }
+    if (!user) {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        res.redirect(302, '/sign-in?next=' + encodeURIComponent(req.originalUrl));
+      } else {
+        res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in again.' } });
+      }
+      return;
+    }
+    req.headers['x-pmcas-user-name'] = encodeURIComponent(user.name);
+    req.headers['x-pmcas-user-email'] = encodeURIComponent(user.email);
+  }
+  try {
+    await handleConsulting(req, res);
+  } catch (error) {
+    next(error);
+  }
+});
+
+if (production) {
   app.use(express.static(path.join(root, 'dist')));
   app.get('*', (_req, res) => res.sendFile(path.join(root, 'dist/index.html')));
 } else {

@@ -5,17 +5,28 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  Building2,
   ClipboardCheck,
+  ClipboardList,
   Database,
+  Download,
+  FileSearch,
   FileText,
+  FlaskConical,
   FolderKanban,
+  Gauge,
   Languages,
+  Lightbulb,
+  ListChecks,
   Menu,
   Moon,
   Settings,
+  ShieldAlert,
   Sun,
   X,
 } from 'lucide-react';
+import { NAV_GROUPS, SHARED_KEYS, activeNavItemId, navBreadcrumb, resolveNavHref, type NavIcon } from '../../branding/navigation.ts';
+import { workbenchClientIdCandidates } from '../../lib/brands/workbench-link.ts';
 import { apiFetch, setAuthToken } from './client/api.ts';
 import { Locale, t } from './client/i18n.ts';
 import { AuditsScreen } from './client/screens/AuditsScreen.tsx';
@@ -36,6 +47,34 @@ type ParsedRoute =
       view: 'client-overview' | 'client-data' | 'client-audits' | 'client-findings' | 'client-reports';
       clientId: string;
     };
+
+const NAV_ICONS: Record<NavIcon, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>> = {
+  home: FolderKanban, overview: BarChart3, data: Database, checks: ListChecks, alerts: ShieldAlert, reports: FileText,
+  dashboard: Gauge, brands: Building2, audits: ClipboardList, reviews: ClipboardCheck, clientReports: FileSearch,
+  findings: AlertTriangle, recommendations: Lightbulb, experiments: FlaskConical, exports: Download, settings: Settings,
+};
+
+/** Locale is shared with the consulting pages through a cookie (they render on the server). */
+function readSharedLocale(): Locale {
+  const cookie = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(SHARED_KEYS.locale + '='));
+  const value = cookie?.slice(SHARED_KEYS.locale.length + 1) ?? localStorage.getItem(SHARED_KEYS.locale);
+  return value === 'en' ? 'en' : 'ar';
+}
+
+/** After sign-in, return to the consulting page that asked for it (same-origin /consulting paths only). */
+function followConsultingReturn() {
+  const next = new URLSearchParams(window.location.search).get('next');
+  if (!next || !/^\/consulting(\/|$|\?)/.test(next) || next.startsWith('//')) return false;
+  // Guard against a bounce loop if the consulting pages still can't see the session.
+  const bounces = Number(sessionStorage.getItem('pmcas-consulting-bounce') ?? '0');
+  if (bounces >= 2) {
+    sessionStorage.removeItem('pmcas-consulting-bounce');
+    return false;
+  }
+  sessionStorage.setItem('pmcas-consulting-bounce', String(bounces + 1));
+  window.location.assign(next);
+  return true;
+}
 
 function parsePath(pathname: string): ParsedRoute {
   if (pathname === '/sign-in') return { view: 'sign-in' };
@@ -63,7 +102,7 @@ export default function App() {
   const [storageMode, setStorageMode] = useState<'synthetic_preview' | 'postgres_durable'>('synthetic_preview');
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/sign-in');
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
-  const [locale, setLocale] = useState<Locale>(() => localStorage.getItem('pmcas-locale') === 'en' ? 'en' : 'ar');
+  const [locale, setLocale] = useState<Locale>(readSharedLocale);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('pmcas-theme-v2') !== 'light');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
@@ -71,7 +110,8 @@ export default function App() {
   setTranslationLocale(locale);
 
   useEffect(() => {
-    localStorage.setItem('pmcas-locale', locale);
+    localStorage.setItem(SHARED_KEYS.locale, locale);
+    document.cookie = `${SHARED_KEYS.locale}=${locale}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [locale]);
@@ -151,13 +191,8 @@ export default function App() {
     const list = await loadWorkspaces();
     setSessionNotice(null);
     const firstClient = list.flatMap((w) => w.clients)[0];
-    if (firstClient) {
-      setActiveClientId(firstClient.id);
-      navigate(`/clients/${encodeURIComponent(firstClient.reference ?? firstClient.id)}/overview`);
-    } else {
-      setActiveClientId(null);
-      navigate('/workspaces');
-    }
+    setActiveClientId(firstClient?.id ?? null);
+    if (!followConsultingReturn()) navigate('/workspaces');
   };
 
   useEffect(() => {
@@ -175,7 +210,8 @@ export default function App() {
         if (cancelled) return;
         if (window.location.pathname === '/sign-in') {
           const first = list.flatMap((entry) => entry.clients)[0];
-          navigate(first ? '/clients/' + encodeURIComponent(first.reference ?? first.id) + '/overview' : '/workspaces');
+          if (first) setActiveClientId(first.id);
+          if (!followConsultingReturn()) navigate('/workspaces');
         }
       } catch {
         // A missing or expired session shows the sign-in form.
@@ -217,10 +253,25 @@ export default function App() {
     [workspaces]
   );
 
+  // Share the selected client with the consulting pages (same origin).
+  useEffect(() => {
+    const entry = allAuthorizedClients.find((client) => client.id === activeClientId);
+    if (entry) localStorage.setItem(SHARED_KEYS.activeClient, entry.reference ?? entry.id);
+  }, [activeClientId, allAuthorizedClients]);
+
+  useEffect(() => {
+    if (activeClientId || allAuthorizedClients.length === 0) return;
+    const stored = localStorage.getItem(SHARED_KEYS.activeClient);
+    const match = allAuthorizedClients.find((client) => client.reference === stored || client.id === stored);
+    if (match) setActiveClientId(match.id);
+  }, [activeClientId, allAuthorizedClients]);
+
   const route = useMemo(() => {
     const parsed = parsePath(pathname);
     if ('clientId' in parsed) {
-      const match = allAuthorizedClients.find((client) => client.id === parsed.clientId || client.reference === parsed.clientId);
+      // Links from the consulting pages may carry the owner-workspace id of a sample client (see lib/brands/workbench-link.ts).
+      const candidates = workbenchClientIdCandidates(parsed.clientId);
+      const match = allAuthorizedClients.find((client) => candidates.includes(client.id) || client.reference === parsed.clientId);
       if (match) return { ...parsed, clientId: match.id };
     }
     return parsed;
@@ -277,68 +328,37 @@ export default function App() {
   const clientScopedId = 'clientId' in route ? route.clientId : activeClientId;
   const scopedClientEntry = allAuthorizedClients.find((c) => c.id === clientScopedId) ?? null;
 
-  const navItems = [
-    {
-      id: 'overview',
-      label: t(locale, 'navOverview'),
-      icon: BarChart3,
-      disabled: !clientScopedId,
-      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'overview'),
-      active: route.view === 'client-overview',
-    },
-    {
-      id: 'data',
-      label: t(locale, 'navData'),
-      icon: Database,
-      disabled: !clientScopedId,
-      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'data'),
-      active: route.view === 'client-data',
-    },
-    {
-      id: 'audits',
-      label: t(locale, 'navAudits'),
-      icon: ClipboardCheck,
-      disabled: !clientScopedId,
-      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'audits'),
-      active: route.view === 'client-audits',
-    },
-    {
-      id: 'findings',
-      label: t(locale, 'navFindings'),
-      icon: AlertTriangle,
-      disabled: !clientScopedId,
-      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'findings'),
-      active: route.view === 'client-findings',
-    },
-    {
-      id: 'reports',
-      label: t(locale, 'navReports'),
-      icon: FileText,
-      disabled: !clientScopedId,
-      onClick: () => clientScopedId && handleSelectClient(clientScopedId, 'reports'),
-      active: route.view === 'client-reports',
-    },
-    {
-      id: 'workspaces',
-      label: t(locale, 'navWorkspaces'),
-      icon: FolderKanban,
-      disabled: false,
-      onClick: () => navigate('/workspaces'),
-      active: route.view === 'workspaces',
-    },
-    ...(adminWorkspace
-      ? [
-          {
-            id: 'settings',
-            label: t(locale, 'navSettings'),
-            icon: Settings,
-            disabled: false,
-            onClick: () => navigate(`/workspaces/${encodeURIComponent(adminWorkspace.id)}/settings`),
-            active: route.view === 'workspace-settings',
+  const clientReference = scopedClientEntry?.reference ?? scopedClientEntry?.id ?? null;
+  const activeNavId = activeNavItemId(pathname);
+  const breadcrumbBase = navBreadcrumb(pathname, locale);
+  const breadcrumb = breadcrumbBase && activeNavId?.startsWith('client-') && scopedClientEntry
+    ? { ...breadcrumbBase, group: `${breadcrumbBase.group} · ${scopedClientEntry.name}` }
+    : breadcrumbBase;
+  // One grouped navigation shared with the consulting pages (branding/navigation.ts).
+  const navGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    title: group.id === 'client' && scopedClientEntry ? `${group.label[locale]} · ${scopedClientEntry.name}` : group.label[locale],
+    items: group.items
+      .filter((item) => !item.adminOnly || adminWorkspace)
+      .map((item) => {
+        const href = resolveNavHref(item, { client: clientReference, workspace: adminWorkspace?.id });
+        const clientView = item.id.startsWith('client-') ? item.id.slice('client-'.length) as 'overview' | 'data' | 'audits' | 'findings' | 'reports' : null;
+        return {
+          id: item.id,
+          label: item.label[locale],
+          Icon: NAV_ICONS[item.icon],
+          href,
+          disabled: !href,
+          active: activeNavId === item.id,
+          // Consulting pages are served by the same server; a normal link loads them.
+          onClick: item.consulting ? null : () => {
+            setMobileMenuOpen(false);
+            if (clientView && clientScopedId) handleSelectClient(clientScopedId, clientView);
+            else if (href) navigate(href);
           },
-        ]
-      : []),
-  ];
+        };
+      }),
+  })).filter((group) => group.items.length > 0);
 
   const renderScreen = () => {
     if (route.view === 'workspaces') {
@@ -426,47 +446,28 @@ export default function App() {
             {translate("PMCAS")}</a>
         </div>
 
-        {/* Zone 2: Concise single-line navigation links */}
-        <nav aria-label={translate("Primary sections")} className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-400">
-          <button
-            type="button"
-            onClick={() => navigate('/workspaces')}
-            className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+        {/* Zone 2: the three areas of the system */}
+        <nav aria-label={translate("Primary sections")} className="hidden lg:flex items-center gap-1 text-sm font-medium">
+          {[
+            { id: 'home', label: NAV_GROUPS[0].label[locale], active: activeNavId === 'clients' || activeNavId === 'settings', onClick: () => navigate('/workspaces') },
+            ...(clientScopedId ? [{ id: 'client', label: NAV_GROUPS[1].label[locale], active: !!activeNavId?.startsWith('client-'), onClick: () => handleSelectClient(clientScopedId, 'overview') }] : []),
+          ].map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              onClick={entry.onClick}
+              aria-current={entry.active ? 'page' : undefined}
+              className="px-3 py-1.5 rounded-full whitespace-nowrap cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 aria-[current=page]:bg-slate-100 dark:aria-[current=page]:bg-slate-800 aria-[current=page]:text-slate-900 dark:aria-[current=page]:text-slate-100"
+            >
+              {entry.label}
+            </button>
+          ))}
+          <a
+            href="/consulting/dashboard"
+            className="px-3 py-1.5 rounded-full whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
           >
-            {translate(t(locale, 'navWorkspaces'))}
-          </button>
-          {clientScopedId && (
-            <>
-              <button
-                type="button"
-                onClick={() => handleSelectClient(clientScopedId, 'overview')}
-                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {translate(t(locale, 'navOverview'))}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectClient(clientScopedId, 'data')}
-                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {translate(t(locale, 'navData'))}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectClient(clientScopedId, 'audits')}
-                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {translate(t(locale, 'navAudits'))}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectClient(clientScopedId, 'reports')}
-                className="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {translate(t(locale, 'navReports'))}
-              </button>
-            </>
-          )}
+            {NAV_GROUPS[2].label[locale]}
+          </a>
         </nav>
 
         {/* Zone 3: Primary Action */}
@@ -528,23 +529,25 @@ export default function App() {
             </div>
 
             {/* Sidebar Navigation */}
-            <nav aria-label={translate("Workspace navigation")} className="space-y-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={item.disabled}
-                    onClick={item.onClick}
-                    aria-current={item.active ? 'page' : undefined}
-                    className="pmcas-sidebar-item w-full flex items-center gap-2.5 px-3 py-2.5 min-h-[40px] text-sm font-medium rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{translate(item.label)}</span>
-                  </button>
-                );
-              })}
+            <nav aria-label={translate("Workspace navigation")} className="space-y-5">
+              {navGroups.map((group) => (
+                <div key={group.id}>
+                  <p className="px-3 pb-1.5 text-[11px] font-semibold text-sidebar-muted truncate"><bdi>{group.title}</bdi></p>
+                  <div className="space-y-0.5">
+                    {group.items.map(({ id, label, Icon, href, disabled, active, onClick }) => {
+                      const className = "pmcas-sidebar-item w-full flex items-center gap-2.5 px-3 py-2 min-h-[38px] text-sm font-medium rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-text transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
+                      const content = (<><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{label}</span></>);
+                      return onClick || !href ? (
+                        <button key={id} type="button" disabled={disabled} onClick={onClick ?? undefined} aria-current={active ? 'page' : undefined} className={className}>
+                          {content}
+                        </button>
+                      ) : (
+                        <a key={id} href={href} aria-current={active ? 'page' : undefined} className={className}>{content}</a>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
           </div>
 
@@ -577,11 +580,18 @@ export default function App() {
         </aside>
 
         {/* Main Viewport */}
-        <main inert={mobileMenuOpen} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1280px]">
+        <main inert={mobileMenuOpen} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1440px]">
           {storageMode === 'synthetic_preview' && (
             <div className="mb-6 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md text-xs text-amber-900 dark:text-amber-200 font-mono">
               {translate(t(locale, 'syntheticBanner'))}
             </div>
+          )}
+          {breadcrumb && (
+            <nav aria-label={translate('Breadcrumb')} className="mb-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <bdi>{breadcrumb.group}</bdi>
+              <span aria-hidden="true">›</span>
+              <span aria-current="page" className="font-medium text-slate-900 dark:text-slate-100">{breadcrumb.page}</span>
+            </nav>
           )}
           {translate(renderScreen())}
         </main>

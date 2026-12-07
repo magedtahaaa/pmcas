@@ -1,173 +1,221 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import {
   AlertTriangle,
+  BarChart3,
   Building2,
   ClipboardCheck,
   ClipboardList,
+  Database,
   Download,
+  FileSearch,
   FileText,
   FlaskConical,
+  FolderKanban,
   Gauge,
-  PanelLeftClose,
-  PanelLeftOpen,
+  Languages,
+  Lightbulb,
+  ListChecks,
+  Moon,
+  Settings,
+  ShieldAlert,
+  Sun,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-import pmcasIcon from "@/app/icon.png";
+import { NAV_GROUPS, SHARED_KEYS, resolveNavHref, type NavIcon } from "@/branding/navigation";
+import type { SharedClient } from "@/components/layout/use-shared-workspace";
+import { useThemeMode } from "@/components/layout/theme-toggle";
 import { useI18n } from "@/lib/i18n/client";
+import { LOCALE_COOKIE } from "@/lib/i18n/config";
+import { CONSULTING_BASE_PATH } from "@/lib/routing";
 import { cn } from "@/lib/utils";
 
-const navigationGroups = [
-  {
-    label: "Workspace",
-    items: [
-      { name: "Dashboard", href: "/dashboard", icon: Gauge },
-      { name: "Brands", href: "/brands", icon: Building2 },
-      { name: "Audits", href: "/audits", icon: ClipboardList },
-    ],
-  },
-  {
-    label: "Reports",
-    items: [
-      { name: "Audit Reviews", href: "/audit-reviews", icon: ClipboardCheck },
-      { name: "Client Reports", href: "/reports", icon: FileText },
-      { name: "Exports", href: "/exports", icon: Download },
-    ],
-  },
-  {
-    label: "Workflow",
-    items: [
-      { name: "Findings", href: "/findings", icon: AlertTriangle },
-      { name: "Recommendations", href: "/recommendations", icon: ClipboardCheck },
-      { name: "Experiments", href: "/experiments", icon: FlaskConical },
-    ],
-  },
-];
+const NAV_ICONS: Record<NavIcon, LucideIcon> = {
+  home: FolderKanban,
+  overview: BarChart3,
+  data: Database,
+  checks: ListChecks,
+  alerts: ShieldAlert,
+  reports: FileText,
+  dashboard: Gauge,
+  brands: Building2,
+  audits: ClipboardList,
+  reviews: ClipboardCheck,
+  clientReports: FileSearch,
+  findings: AlertTriangle,
+  recommendations: Lightbulb,
+  experiments: FlaskConical,
+  exports: Download,
+  settings: Settings,
+};
+
+const itemClassName =
+  "pmcas-sidebar-item flex w-full min-h-[38px] items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text aria-disabled:pointer-events-none aria-disabled:opacity-40";
+
+export type ShellUser = { name: string; email: string } | null;
 
 export function Sidebar({
-  isCollapsed,
-  onToggle,
+  open,
+  activeNavId,
+  clients,
+  activeClient,
+  adminWorkspaceId,
+  onSelectClient,
+  user,
 }: {
-  isCollapsed: boolean;
-  onToggle: () => void;
+  open: boolean;
+  activeNavId: string | null;
+  clients: SharedClient[];
+  activeClient: SharedClient | null;
+  adminWorkspaceId: string | null;
+  onSelectClient: (clientId: string) => void;
+  user: ShellUser;
 }) {
-  const pathname = usePathname();
-  const { t } = useI18n();
-  const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
+  const router = useRouter();
+  const { locale, t } = useI18n();
+  const [isDark, toggleTheme] = useThemeMode();
+  const [isPending, startTransition] = useTransition();
+  const clientReference = activeClient ? activeClient.reference ?? activeClient.id : null;
+
+  function switchLocale() {
+    const nextLocale = locale === "ar" ? "en" : "ar";
+    document.cookie = `${LOCALE_COOKIE}=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
+    try {
+      window.localStorage.setItem(SHARED_KEYS.locale, nextLocale);
+    } catch {
+      // The cookie alone is enough for the server.
+    }
+    startTransition(() => router.refresh());
+  }
 
   return (
-    <aside className="pmcas-sidebar border-e border-sidebar-border md:sticky md:top-0 md:flex md:h-screen md:flex-col md:self-start md:overflow-hidden">
-      <div
-        className={cn(
-          "flex h-16 shrink-0 items-center border-b border-sidebar-border px-5",
-          isCollapsed && "md:justify-center md:px-3",
-        )}
-      >
-        <Link
-          href="/dashboard"
-          className={cn("flex min-w-0 items-center gap-3", isCollapsed && "md:justify-center")}
-          aria-label={t("PMCAS dashboard")}
-        >
-          <Image src={pmcasIcon} alt="" width={36} height={36} className="pmcas-brand-icon shrink-0" />
-          <span className={cn("min-w-0", isCollapsed && "md:sr-only")}>
-            <span className="block text-sm font-semibold">PMCAS</span>
-            <span className="block truncate text-xs text-sidebar-muted">{t("Audit system")}</span>
-          </span>
-        </Link>
+    <aside
+      id="consulting-sidebar"
+      className={cn(
+        open ? "fixed inset-y-14 start-0 z-20 flex shadow-lg" : "hidden",
+        "pmcas-sidebar w-64 shrink-0 flex-col justify-between gap-6 overflow-y-auto border-e border-sidebar-border bg-background p-4 lg:sticky lg:top-14 lg:flex lg:h-[calc(100vh-3.5rem)] lg:bg-transparent lg:shadow-none",
+      )}
+    >
+      <div className="space-y-6">
+        <div>
+          <label htmlFor="sidebar-client" className="mb-1.5 block text-xs font-medium text-sidebar-muted">
+            {t("Active client")}
+          </label>
+          <select
+            id="sidebar-client"
+            value={activeClient?.id ?? ""}
+            onChange={(event) => {
+              if (!event.target.value) return;
+              onSelectClient(event.target.value);
+              router.push(`/brands/by-client/${encodeURIComponent(event.target.value)}`);
+            }}
+            className="w-full rounded-md border border-sidebar-border bg-sidebar-hover px-3 py-2 text-xs font-medium text-sidebar-text"
+          >
+            <option value="" disabled>
+              {t("Select client...")}
+            </option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name} ({client.reportingCurrency ?? "SAR"})
+              </option>
+            ))}
+          </select>
+          {activeClient ? (
+            <div className="mt-1.5 font-mono text-xs text-sidebar-muted">
+              {activeClient.reportingCurrency} · {activeClient.reportingTimezone}
+            </div>
+          ) : null}
+        </div>
+
+        <nav aria-label={t("Workspace navigation")} className="space-y-5">
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter((item) => !item.adminOnly || adminWorkspaceId);
+            if (items.length === 0) return null;
+            const title =
+              group.id === "client" && activeClient ? `${group.label[locale]} · ${activeClient.name}` : group.label[locale];
+
+            return (
+              <div key={group.id}>
+                <p className="truncate px-3 pb-1.5 text-[11px] font-semibold text-sidebar-muted">
+                  <bdi>{title}</bdi>
+                </p>
+                <div className="space-y-0.5">
+                  {items.map((item) => {
+                    const Icon = NAV_ICONS[item.icon];
+                    const href = resolveNavHref(item, { client: clientReference, workspace: adminWorkspaceId });
+                    const active = activeNavId === item.id;
+                    const content = (
+                      <>
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.label[locale]}</span>
+                      </>
+                    );
+
+                    if (!href) {
+                      return (
+                        <span key={item.id} aria-disabled="true" className={itemClassName}>
+                          {content}
+                        </span>
+                      );
+                    }
+
+                    // Consulting pages stay inside Next.js; the rest of the system is a full page load.
+                    return item.consulting ? (
+                      <Link
+                        key={item.id}
+                        href={href.slice(CONSULTING_BASE_PATH.length) || "/"}
+                        aria-current={active ? "page" : undefined}
+                        className={itemClassName}
+                      >
+                        {content}
+                      </Link>
+                    ) : (
+                      <a key={item.id} href={href} aria-current={active ? "page" : undefined} className={itemClassName}>
+                        {content}
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
       </div>
 
-      <div className="border-b border-sidebar-border px-3 py-3 max-md:hidden">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={t(isCollapsed ? "Expand sidebar navigation" : "Collapse sidebar navigation")}
-          className={cn(
-            "flex w-full items-center gap-3 rounded-md border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text ",
-            isCollapsed && "justify-center px-2",
-          )}
-        >
-          <ToggleIcon className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
-          <span className={cn("truncate", isCollapsed && "md:sr-only")}>
-            {t(isCollapsed ? "Expand" : "Collapse")}
-          </span>
-        </button>
-      </div>
-
-      <nav
-        className={cn(
-          "flex gap-2 overflow-x-auto px-3 py-3 md:block md:flex-1 md:space-y-1 md:overflow-y-auto md:overflow-x-hidden",
-          isCollapsed && "md:px-2",
-        )}
-      >
-        {navigationGroups.map((group, groupIndex) => (
-          <div key={group.label} className="contents md:block">
-            {groupIndex > 0 && isCollapsed ? (
-              <div className="mx-auto my-3 hidden h-px w-8 bg-sidebar-border md:block" aria-hidden="true" />
-            ) : null}
-            <p
-              className={cn(
-                "hidden px-3 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-normal text-sidebar-muted md:block",
-                groupIndex === 0 && "md:pt-1",
-                isCollapsed && "md:sr-only",
-              )}
-            >
-              {t(group.label)}
-            </p>
-
-            <div className="contents md:block md:space-y-1">
-              {group.items.map((item) => {
-                const isActive = isNavigationActive(pathname, item.href);
-                const Icon = item.icon;
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    title={isCollapsed ? t(item.name) : undefined}
-                    aria-label={isCollapsed ? t(item.name) : undefined}
-                    aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      "pmcas-sidebar-item flex min-w-max items-center gap-3 px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text md:min-w-0",
-                      isCollapsed && "md:justify-center md:px-2",
-                    )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className={cn("truncate", isCollapsed && "md:sr-only")}>{t(item.name)}</span>
-                  </Link>
-                );
-              })}
+      <div className="space-y-3 border-t border-sidebar-border pt-4">
+        {user ? (
+          <div className="text-xs">
+            <div className="font-medium text-sidebar-text">{user.name}</div>
+            <div className="truncate font-mono text-sidebar-muted" dir="ltr">
+              {user.email}
             </div>
           </div>
-        ))}
-      </nav>
+        ) : null}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={switchLocale}
+            disabled={isPending}
+            className="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-2 text-xs font-medium hover:bg-sidebar-hover"
+          >
+            <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{locale === "en" ? "AR (RTL)" : "EN (LTR)"}</span>
+          </button>
+          <button
+            type="button"
+            aria-label={t(isDark ? "Switch to light mode" : "Switch to dark mode")}
+            aria-pressed={isDark}
+            onClick={toggleTheme}
+            className="inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-md border border-sidebar-border px-2.5 py-2 hover:bg-sidebar-hover"
+          >
+            {isDark ? <Sun className="h-3.5 w-3.5" aria-hidden="true" /> : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
     </aside>
   );
-}
-
-function isNavigationActive(pathname: string, href: string) {
-  if (href === "/dashboard") {
-    return pathname === href || pathname === "/";
-  }
-
-  if (href === "/audit-reviews") {
-    return pathname === href || (pathname.startsWith("/audits/") && pathname.endsWith("/summary"));
-  }
-
-  if (href === "/reports") {
-    return pathname === href || (pathname.startsWith("/audits/") && pathname.endsWith("/report"));
-  }
-
-  if (href === "/audits") {
-    return (
-      pathname === href ||
-      (pathname.startsWith("/audits/") &&
-        !pathname.endsWith("/summary") &&
-        !pathname.endsWith("/report"))
-    );
-  }
-
-  return pathname === href || pathname.startsWith(`${href}/`);
 }

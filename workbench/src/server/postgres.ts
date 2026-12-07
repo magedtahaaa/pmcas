@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { workbenchClientIdCandidates } from '../../../lib/brands/workbench-link.ts';
 import type { Request, Response } from 'express';
 import pg from 'pg';
 import { createPmcasApp } from './app.ts';
@@ -204,5 +205,83 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
   }
 
   await update((store) => { store.ensureReferences(); });
-  return { pool, handleApi, processNextAudit };
+  const sessionCookieName = demoMode ? 'pmcas_demo_session' : 'pmcas_local_session';
+
+  /**
+   * Resolves the signed-in internal user from the session cookie, for pages served outside /api
+   * (the consulting track). Client-portal accounts are not allowed there.
+   */
+  async function sessionContext(cookieHeader: string | undefined, authorization?: string) {
+    const bearer = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length).trim() : '';
+    const token = bearer || cookieHeader?.split(';').map((part) => part.trim())
+      .filter((part) => part.startsWith(sessionCookieName + '='))
+      .map((part) => part.slice(sessionCookieName.length + 1))
+      .find(Boolean);
+    if (!token) return null;
+    const store = makeStore(await readState());
+    const claims = store.verifySessionToken(token);
+    if (!claims) return null;
+    const user = store.getUserById(claims.userId);
+    if (!user || user.accountType === 'client') return null;
+    return { store, user };
+  }
+
+  async function resolveSessionUser(cookieHeader: string | undefined) {
+    const context = await sessionContext(cookieHeader);
+    return context ? { id: context.user.id, name: context.user.name, email: context.user.email } : null;
+  }
+
+  /**
+   * Read-only consulting status for the clients this user may see: the linked brand and its latest audit.
+   * Returns null when there is no valid internal session.
+   */
+  async function consultingSummary(cookieHeader: string | undefined, authorization?: string) {
+    const context = await sessionContext(cookieHeader, authorization);
+    if (!context) return null;
+    const clients = context.store.listAuthorizedWorkspacesAndClients(context.user.id).flatMap((entry) => entry.clients);
+    const candidates = clients.flatMap((client) => workbenchClientIdCandidates(client.id).map((key) => ({ key, clientId: client.id })));
+    if (candidates.length === 0) return [];
+    const rows = await pool.query<{
+      workbenchClientId: string; brandId: string; brandName: string;
+      auditId: string | null; auditTitle: string | null; overallScore: number | null;
+      overallRisk: string | null; overallConfidence: string | null; auditDate: Date | null;
+    }>(
+      `SELECT b."workbenchClientId", b.id AS "brandId", b.name AS "brandName",
+              a.id AS "auditId", a.title AS "auditTitle", a."overallScore", a."overallRisk"::text AS "overallRisk",
+              a."overallConfidence"::text AS "overallConfidence", a."auditDate"
+       FROM "Brand" b
+       LEFT JOIN LATERAL (
+         SELECT id, title, "overallScore", "overallRisk", "overallConfidence", "auditDate"
+         FROM "Audit" WHERE "brandId" = b.id
+         ORDER BY "auditDate" DESC NULLS LAST, "createdAt" DESC LIMIT 1
+       ) a ON true
+       WHERE b."workbenchClientId" = ANY($1::text[])`,
+      [candidates.map((candidate) => candidate.key)],
+    );
+    const byKey = new Map(rows.rows.map((row) => [row.workbenchClientId, row]));
+    const openFindings = context.store.data.findings.filter((finding) => finding.status === 'open' || finding.status === 'in_progress');
+    return clients.map((client) => {
+      const row = workbenchClientIdCandidates(client.id).map((key) => byKey.get(key)).find(Boolean);
+      const clientFindings = openFindings.filter((finding) => finding.clientId === client.id);
+      return {
+        clientId: client.id,
+        dataChecks: {
+          openFindings: clientFindings.length,
+          highSeverity: clientFindings.filter((finding) => finding.severity === 'high').length,
+        },
+        brandId: row?.brandId ?? null,
+        brandName: row?.brandName ?? null,
+        latestAudit: row?.auditId ? {
+          id: row.auditId,
+          title: row.auditTitle,
+          overallScore: row.overallScore === null ? null : Number(row.overallScore),
+          overallRisk: row.overallRisk,
+          overallConfidence: row.overallConfidence,
+          auditDate: row.auditDate ? new Date(row.auditDate).toISOString() : null,
+        } : null,
+      };
+    });
+  }
+
+  return { pool, handleApi, processNextAudit, resolveSessionUser, consultingSummary };
 }

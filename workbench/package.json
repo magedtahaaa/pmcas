@@ -4,8 +4,8 @@
   "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=../.env server.ts",
-    "start": "node --env-file-if-exists=../.env server.ts --production",
+    "dev": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=../.env server.ts",
+    "start": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=../.env server.ts --production",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/pmcas.test.ts tests/localization.test.ts tests/security.test.ts tests/metrics.test.ts tests/findings.test.ts",

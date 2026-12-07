@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { withBasePath } from "@/lib/routing";
 
 export function WorkflowFilterBar({
   action,
@@ -16,7 +17,7 @@ export function WorkflowFilterBar({
   className?: string;
 }) {
   return (
-    <form action={action} className={cn("flex flex-wrap items-end gap-4", className)}>
+    <form action={withBasePath(action)} className={cn("flex flex-wrap items-end gap-4", className)}>
       {children}
     </form>
   );

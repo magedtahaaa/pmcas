@@ -85,6 +85,7 @@ export const brandsAr: Record<string, string> = {
   "Something blocked the selected brand profile from loading.":
     "فيه شي منع ملف العلامة التجارية المحددة من التحميل.",
   "Back to brands": "رجوع للعلامات التجارية",
+  "Performance data": "بيانات الأداء",
   "Profile unavailable": "الملف غير متاح",
   "Loading brand": "جاري تحميل العلامة التجارية",
   "Loading business context, metrics, and audit history.":

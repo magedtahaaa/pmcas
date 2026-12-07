@@ -30,7 +30,10 @@ export function createPmcasApp(providedStore?: PmcasStore) {
 
   function respondWithSession(res: Response, result: { user: unknown; token: string }) {
     if (!durable) return res.json(result);
-    res.cookie(cookieName, result.token, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api', maxAge: 43200000 });
+    // Path '/' so the consulting pages (/consulting) share the same sign-in. Drop any older /api-scoped cookie,
+    // which browsers would otherwise send first and shadow the new one.
+    res.cookie(cookieName, result.token, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/', maxAge: 43200000 });
+    res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api' });
     return res.json({ user: result.user });
   }
 
@@ -176,11 +179,22 @@ export function createPmcasApp(providedStore?: PmcasStore) {
     const token = durable ? cookie?.slice(cookieName.length + 1) : bearer;
     if (token) store.revokeSessionToken(token);
     res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api' });
+    res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/' });
     res.json({ signedOut: true });
   });
 
   app.get('/api/auth/me', requireAuth, (req, res) => {
     const user = store.getUserById(req.authUserId!);
+    if (durable) {
+      // Sessions issued before the consulting pages joined this server were scoped to /api.
+      // Re-issue the same token site-wide so /consulting sees it; its signed expiry still applies.
+      const token = req.headers.cookie?.split(';').map((part) => part.trim())
+        .find((part) => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+      if (token) {
+        res.cookie(cookieName, token, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/', maxAge: 43200000 });
+        res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api' });
+      }
+    }
     res.json({ user, authStatus: store.getAuthStatus() });
   });
 

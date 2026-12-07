@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, ClipboardList, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BarChart3, ClipboardList, ExternalLink } from "lucide-react";
 
 import { BrandEditPanel } from "@/components/forms/brand-edit-panel";
 import type { BrandFormValues } from "@/components/forms/brand-form";
@@ -268,6 +268,15 @@ export default async function BrandProfilePage({
                 {t("Back to brands")}
               </Link>
             </Button>
+            {brand.workbenchClientId ? (
+              <Button asChild variant="outline">
+                {/* Client-performance pages live outside /consulting, so this is a full page load. */}
+                <a href={`/clients/${encodeURIComponent(brand.workbenchClientId)}/overview`}>
+                  <BarChart3 className="me-2 h-4 w-4" aria-hidden="true" />
+                  {t("Performance data")}
+                </a>
+              </Button>
+            ) : null}
             <StartAuditButton brandId={brand.id} disabled={!activeAuditTemplate} />
             {latestAudit ? (
               <Button asChild>
