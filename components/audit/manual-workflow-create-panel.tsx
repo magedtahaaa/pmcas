@@ -454,14 +454,6 @@ export function CreateExperimentPanel({
             options={experimentScoreOptions}
           />
           <SelectField
-            label="Ease"
-            id="experiment-ease"
-            name="ease"
-            defaultValue="3"
-            error={state.fieldErrors?.ease}
-            options={experimentScoreOptions}
-          />
-          <SelectField
             label="Effort"
             id="experiment-effort"
             name="effort"

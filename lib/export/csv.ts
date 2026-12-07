@@ -1,3 +1,5 @@
+import { isPlainNumericText, stripSpreadsheetControlCharacters } from "./cell-values.ts";
+
 export type CsvValue = string | number | boolean | Date | null | undefined;
 
 export type CsvColumn<Row> = {
@@ -35,11 +37,15 @@ function escapeCsvCell(value: CsvValue) {
   const rawValue = value instanceof Date ? value.toISOString() : String(value);
   const normalizedValue = rawValue.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   // Spreadsheet-facing text must not be interpreted as a formula. Preserve
-  // actual numbers (including negatives) as numbers for downstream analysis.
-  const safeValue =
-    typeof value === "string" && /^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/u.test(normalizedValue)
-      ? `\t${normalizedValue}`
-      : normalizedValue;
+  // actual numbers (including negatives, even when stored as text) as numbers.
+  const isFormulaLike =
+    typeof value === "string" &&
+    !isPlainNumericText(normalizedValue) &&
+    /^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/u.test(normalizedValue);
+  // Control characters (other than tab/newline) are removed after the formula check, so a
+  // hidden leading control character cannot be used to smuggle a formula past it.
+  const cleanValue = typeof value === "string" ? stripSpreadsheetControlCharacters(normalizedValue) : normalizedValue;
+  const safeValue = isFormulaLike ? `\t${cleanValue}` : cleanValue;
 
   return `"${safeValue.replace(/"/g, "\"\"")}"`;
 }

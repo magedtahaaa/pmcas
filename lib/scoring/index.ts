@@ -197,3 +197,55 @@ function getRiskSortValue(riskLevel: ScoringRiskLevel | null) {
       return 5;
   }
 }
+
+export type AuditScoreSourceSection = {
+  id: string;
+  name: string;
+  weight: number;
+  criteria: Array<{ id: string; weight: number }>;
+};
+
+export type AuditScoreSourceResponse = {
+  criteriaId: string;
+  score0To5: number;
+  confidence: ScoringConfidenceLevel;
+};
+
+/**
+ * Single source of truth for an audit's scores: template sections plus the stored responses.
+ * Pages, reports, exports, the dashboard and the persisted Audit.overallScore cache all use it.
+ */
+export function calculateAuditScoreFromRecords(
+  sections: AuditScoreSourceSection[],
+  responses: AuditScoreSourceResponse[],
+): AuditScoreSummary {
+  const responsesByCriteriaId = new Map(responses.map((response) => [response.criteriaId, response]));
+
+  return calculateAuditScoreSummary(
+    sections.map((section) => ({
+      id: section.id,
+      name: section.name,
+      weight: section.weight,
+      criteria: section.criteria.map((criterion) => {
+        const response = responsesByCriteriaId.get(criterion.id);
+
+        return {
+          id: criterion.id,
+          weight: criterion.weight,
+          response: response
+            ? { score0To5: response.score0To5, confidence: response.confidence }
+            : null,
+        };
+      }),
+    })),
+  );
+}
+
+/** Values persisted on Audit so list views read the same score the audit page computes. */
+export function getPersistedAuditScore(summary: AuditScoreSummary) {
+  return {
+    overallScore: summary.overallScore === null ? null : Math.round(summary.overallScore * 100) / 100,
+    overallRisk: summary.overallRiskLevel,
+    overallConfidence: summary.overallConfidence ?? ("LOW" as const),
+  };
+}
