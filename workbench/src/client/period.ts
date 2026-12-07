@@ -1,5 +1,8 @@
+const SAMPLE_CLIENT_KEYS = ['velox', 'lumen', 'nakhla', 'rayhan', 'itqan', 'naqaa'];
+
+/** Synthetic seed clients (demo namespace, or imported into an owner workspace with a "sample-" prefix). */
 export function isSampleClient(clientId: string) {
-  return clientId === 'client-velox' || clientId === 'client-lumen' || clientId === 'sample-client-velox' || clientId === 'sample-client-lumen';
+  return SAMPLE_CLIENT_KEYS.some((key) => clientId === 'client-' + key || clientId === 'sample-client-' + key);
 }
 
 export function defaultPeriod(clientId: string) {

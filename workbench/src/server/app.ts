@@ -111,18 +111,21 @@ export function createPmcasApp(providedStore?: PmcasStore) {
           : store.data.users.filter((user) => user.issuer === 'pmcas-preview' && user.accountType !== 'client').map((u) => {
               const memberships = store.data.memberships.filter((m) => m.userId === u.id);
               const primary = memberships[0];
+              const clientName = store.data.clients.find((client) => client.id === primary?.clientId)?.name;
+              const role =
+                primary?.role === 'workspace_admin'
+                  ? 'Workspace admin · all clients'
+                  : primary?.role === 'analyst'
+                  ? 'Analyst'
+                  : primary?.canExport
+                  ? 'Viewer · export allowed'
+                  : 'Viewer · no export';
               return {
                 id: u.id,
                 name: u.name,
                 email: u.email,
-                roleLabel:
-                  primary?.role === 'workspace_admin'
-                    ? 'Workspace Admin (All Clients)'
-                    : primary?.role === 'analyst'
-                    ? 'Analyst (Velox Only)'
-                    : primary?.canExport
-                    ? 'Viewer · Export Granted (Lumen Only)'
-                    : 'Viewer · No Export (Velox Only)',
+                roleLabel: role,
+                clientName: clientName ?? null,
               };
             }),
     });

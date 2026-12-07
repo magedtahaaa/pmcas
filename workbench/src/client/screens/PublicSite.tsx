@@ -44,7 +44,7 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     if (form.get('password') !== form.get('confirm')) {
-      setError(ar ? 'رمزا الدخول غير متطابقين.' : 'The passcodes do not match.');
+      setError(ar ? 'رمز الدخول وتأكيده مو متطابقين.' : 'The passcodes do not match.');
       return;
     }
     setBusy(true); setError('');
@@ -106,7 +106,7 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
           <div className="public-hero-copy">
             <a href="#process" className="public-chip pmcas-rise"><span>{L('جديد', 'New')}</span>{L('مراجعة أداء مبنية على الأدلة، بقرار بشري', 'Evidence-based performance reviews, human-approved')}<ArrowUpRight size={15} /></a>
             <h1 className="pmcas-rise pmcas-rise-2">{ar ? <>افهم أداء تسويقك.<br />وابدأ بالإصلاح الصح.</> : <>Understand your marketing.<br />Fix what matters first.</>}</h1>
-            <p className="public-lead pmcas-rise pmcas-rise-3">{L('من ملفات حملات متفرقة إلى صورة واحدة للإنفاق والتحويلات، ونتائج موثقة تعرف منها إيه اللي محتاج يتصلح، ومين المسؤول، وإيه الخطوة الجاية.', 'Turn scattered campaign exports into one clear view of spend and conversions, with evidence-backed findings, owners and next steps.')}</p>
+            <p className="public-lead pmcas-rise pmcas-rise-3">{L('من ملفات حملات متفرقة إلى صورة وحدة للإنفاق والتحويلات، ونتائج موثقة تعرف منها وش اللي يحتاج إصلاح، ومين المسؤول، ووش الخطوة الجاية.', 'Turn scattered campaign exports into one clear view of spend and conversions, with evidence-backed findings, owners and next steps.')}</p>
             <div className="public-hero-actions pmcas-rise pmcas-rise-3">
               <a className="public-button" href="/sign-up" onClick={link(startPath)}>{copy.start}<ArrowUpRight size={19} /></a>
               <a className="public-button secondary" href="#outputs">{L('شوف المخرجات', 'See the outputs')}<ChevronDown size={18} /></a>
@@ -156,45 +156,45 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
         </section>
 
         <section className="public-sources" aria-label={L('مصادر البيانات', 'Data sources')}>
-          <p>{L('صدّر بياناتك كملفات CSV من المنصات اللي بتشتغل عليها، زي', 'Export your data as CSV from the platforms you already use, such as')}</p>
+          <p>{L('صدّر بياناتك كملفات CSV من المنصات اللي تشتغل عليها، مثل', 'Export your data as CSV from the platforms you already use, such as')}</p>
           <ul>{['Meta Ads', 'Google Ads', 'TikTok Ads', 'Snapchat Ads', 'GA4', L('نظام الطلبات / CRM', 'Orders / CRM')].map((name) => <li key={name}><FileSpreadsheet size={16} />{name}</li>)}</ul>
         </section>
 
         <section id="services" className="public-section">
           <div className="public-section-heading">
             <p className="public-eyebrow">{L('من البيانات إلى المتابعة', 'From data to follow-through')}</p>
-            <h2>{L('كل مراجعة بتبدأ بسؤال واضح.', 'Every review starts with a clear question.')}</h2>
-            <p>{L('هل البيانات كاملة؟ هل التحويلات متطابقة؟ وفين المراجعة تستاهل الأولوية؟', 'Is the data complete? Do conversions agree? Where should the review start?')}</p>
+            <h2>{L('كل مراجعة تبدأ بسؤال واضح.', 'Every review starts with a clear question.')}</h2>
+            <p>{L('هل البيانات كاملة؟ هل التحويلات متطابقة؟ ووين لازم تبدأ المراجعة؟', 'Is the data complete? Do conversions agree? Where should the review start?')}</p>
           </div>
           <div className="bento">
             <article className="bento-card wide feature">
-              <div className="bento-copy"><GitCompareArrows size={24} /><h3>{L('مطابقة التحويلات بين المنصة ومصدرك', 'Reconcile platform and independent conversions')}</h3><p>{L('قارن اللي المنصة بتقوله باللي سجّله نظام الطلبات أو التحليلات، وشوف الفرق لكل حساب وحملة بنفس تعريف التحويل ونافذة الإسناد.', 'Compare what ad platforms report with your orders or analytics, per account and campaign, using the same conversion definition and attribution window.')}</p></div>
+              <div className="bento-copy"><GitCompareArrows size={24} /><h3>{L('مطابقة التحويلات بين المنصة ومصدرك', 'Reconcile platform and independent conversions')}</h3><p>{L('قارن اللي تقوله المنصة باللي سجّله نظام الطلبات أو التحليلات، وشوف الفرق لكل حساب وحملة بنفس تعريف التحويل ونافذة الإسناد.', 'Compare what ad platforms report with your orders or analytics, per account and campaign, using the same conversion definition and attribution window.')}</p></div>
               <div className="bento-visual reconcile" aria-hidden="true">
                 {[[L('المنصة', 'Platform'), 100, 'p', '1,240'], [L('المستقل', 'Independent'), 80, 'c', '986']].map(([label, width, tone, value]) => <div key={String(label)}><span>{String(label)}</span><div><i className={String(tone)} style={{ width: width + '%' }} /></div><b dir="ltr">{String(value)}</b></div>)}
                 <p><span className="sev high">{L('فارق 20.4%', '20.4% gap')}</span>{L('أعلى من حد المراجعة (15%)', 'Above the 15% review threshold')}</p>
               </div>
             </article>
             <article className="bento-card"><Database size={24} /><h3>{L('بيانات تقدر تراجعها', 'Data you can inspect')}</h3><p>{L('استيراد CSV بمعاينة قبل الحفظ، وأخطاء واضحة لكل سطر، وإصدارات محفوظة لكل تحديث.', 'CSV imports with a preview before saving, clear errors per row, and a saved revision for every update.')}</p></article>
-            <article className="bento-card"><ListChecks size={24} /><h3>{L('قواعد مراجعة قابلة للتفسير', 'Explainable audit rules')}</h3><p>{L('كل قاعدة بتوضح القيمة المرصودة والحد المعتمد وسبب النتيجة. مفيش صندوق أسود.', 'Each rule shows the observed value, the threshold and the reason. No black box.')}</p></article>
-            <article className="bento-card"><UserCheck size={24} /><h3>{L('القرار للمراجع', 'The reviewer decides')}</h3><p>{L('النتائج بتطلع كمسودة. المراجع يقبلها أو يعدّلها أو يستبعدها قبل ما توصل للعميل.', 'Findings arrive as drafts. The reviewer accepts, edits or dismisses them before the client sees anything.')}</p></article>
-            <article className="bento-card"><History size={24} /><h3>{L('تقارير ثابتة بإصدارها', 'Reports pinned to their data')}</h3><p>{L('التقرير المنشور بيفضل مرتبط بإصدار البيانات اللي اتعمل عليه، حتى لو البيانات اتحدثت بعدها.', 'A published report stays tied to the data revision it was built on, even after the data changes.')}</p></article>
+            <article className="bento-card"><ListChecks size={24} /><h3>{L('قواعد مراجعة قابلة للتفسير', 'Explainable audit rules')}</h3><p>{L('كل قاعدة توضّح القيمة المرصودة والحد المعتمد وسبب النتيجة. ما فيه صندوق أسود.', 'Each rule shows the observed value, the threshold and the reason. No black box.')}</p></article>
+            <article className="bento-card"><UserCheck size={24} /><h3>{L('القرار للمراجع', 'The reviewer decides')}</h3><p>{L('النتائج تطلع كمسودة، والمراجع يقبلها أو يعدّلها أو يستبعدها قبل ما توصل للعميل.', 'Findings arrive as drafts. The reviewer accepts, edits or dismisses them before the client sees anything.')}</p></article>
+            <article className="bento-card"><History size={24} /><h3>{L('تقارير ثابتة بإصدارها', 'Reports pinned to their data')}</h3><p>{L('التقرير المنشور يظل مرتبط بإصدار البيانات اللي انبنى عليه، حتى لو تحدّثت البيانات بعدين.', 'A published report stays tied to the data revision it was built on, even after the data changes.')}</p></article>
           </div>
         </section>
 
         <section id="outputs" className="public-section">
           <div className="feature-row">
             <div className="feature-copy">
-              <p className="public-eyebrow">{L('المخرجات اللي هتستلمها', 'What you take away')}</p>
-              <h2>{L('تقرير تفهمه، ومتابعة عارفة طريقها.', 'A report you understand. A follow-up that knows where it is going.')}</h2>
-              <p>{L('كل نتيجة راجعة لبياناتها، ومعاها نطاق المراجعة والفترة وسبب القرار.', 'Every finding traces back to its data, with the review scope, period and rationale.')}</p>
-              <ul className="checklist">{[L('ملخص للإنفاق والتحويلات والفروق', 'Spend, conversions and discrepancies'), L('نتائج بأدلة وخطورة وحالة واضحة', 'Findings with evidence, severity and status'), L('مسؤول وموعد لكل إجراء', 'An owner and due date for every action'), L('تقارير بينشرها الفريق لحسابك', 'Reports the team publishes to your account')].map((text) => <li key={text}><CheckCircle2 size={19} />{text}</li>)}</ul>
-              <a href="/pricing" className="public-text-link" onClick={link('/pricing')}>{L('اختار نطاق المراجعة', 'Choose your review scope')}<ArrowUpRight size={17} /></a>
+              <p className="public-eyebrow">{L('المخرجات اللي بتستلمها', 'What you take away')}</p>
+              <h2>{L('تقرير تفهمه، ومتابعة واضحة الطريق.', 'A report you understand. A follow-up that knows where it is going.')}</h2>
+              <p>{L('كل نتيجة مربوطة ببياناتها، ومعها نطاق المراجعة والفترة وسبب القرار.', 'Every finding traces back to its data, with the review scope, period and rationale.')}</p>
+              <ul className="checklist">{[L('ملخص للإنفاق والتحويلات والفروق', 'Spend, conversions and discrepancies'), L('نتائج بأدلة وخطورة وحالة واضحة', 'Findings with evidence, severity and status'), L('مسؤول وموعد لكل إجراء', 'An owner and due date for every action'), L('تقارير ينشرها الفريق في حسابك', 'Reports the team publishes to your account')].map((text) => <li key={text}><CheckCircle2 size={19} />{text}</li>)}</ul>
+              <a href="/pricing" className="public-text-link" onClick={link('/pricing')}>{L('اختر نطاق المراجعة', 'Choose your review scope')}<ArrowUpRight size={17} /></a>
             </div>
             <div className="feature-visual" aria-hidden="true">
               <div className="mock-card">
                 <div className="mock-head"><b>{L('تقرير مراجعة الأداء', 'Performance review report')}</b><span className="frame-tag">RP-2026-0001</span></div>
                 <div className="mock-metrics">{[[L('الإنفاق', 'Spend'), '48,200 SAR'], [L('تكلفة التحويل', 'Cost per conversion'), '48.9 SAR'], [L('النتائج المفتوحة', 'Open findings'), '4']].map(([label, value]) => <div key={label}><small>{label}</small><strong dir="ltr">{value}</strong></div>)}</div>
-                {[[L('مراجعة تعريف التحويل في Meta', 'Review the Meta conversion definition'), L('سارة · 14 ديسمبر', 'Sara · Dec 14'), 'progress'], [L('إيقاف الحملة بدون تحويلات', 'Pause the zero-conversion campaign'), L('عمر · 10 ديسمبر', 'Omar · Dec 10'), 'done']].map(([title, owner, state]) => <div className="mock-row" key={title}><span className={'dot ' + state} /><p>{title}<small>{owner}</small></p><span className={'status ' + state}>{state === 'done' ? L('تم', 'Done') : L('قيد التنفيذ', 'In progress')}</span></div>)}
+                {[[L('مراجعة تعريف التحويل في Meta', 'Review the Meta conversion definition'), L('سارة · 14 ديسمبر', 'Sarah · Dec 14'), 'progress'], [L('إيقاف الحملة بدون تحويلات', 'Pause the zero-conversion campaign'), L('فهد · 10 ديسمبر', 'Fahad · Dec 10'), 'done']].map(([title, owner, state]) => <div className="mock-row" key={title}><span className={'dot ' + state} /><p>{title}<small>{owner}</small></p><span className={'status ' + state}>{state === 'done' ? L('تم', 'Done') : L('قيد التنفيذ', 'In progress')}</span></div>)}
               </div>
             </div>
           </div>
@@ -203,7 +203,7 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
             <div className="feature-copy">
               <p className="public-eyebrow">{L('مساحة مستقلة لكل عميل', 'A private space for each client')}</p>
               <h2>{L('العميل يشوف اللي يخصه بس.', 'Each client sees only their own work.')}</h2>
-              <p>{L('بوابة العميل منفصلة عن أدوات الإدارة. العميل يرفع ملفاته ويتابع التقدم، والتقارير بتظهر له بعد ما الفريق ينشرها.', 'The client portal is separate from internal tools. Clients upload files and follow progress; reports appear once the team publishes them.')}</p>
+              <p>{L('بوابة العميل منفصلة عن أدوات الإدارة. العميل يرفع ملفاته ويتابع التقدم، والتقارير تظهر له بعد ما ينشرها الفريق.', 'The client portal is separate from internal tools. Clients upload files and follow progress; reports appear once the team publishes them.')}</p>
               <ul className="checklist">{[L('رفع ملفات بتحقق فوري قبل الحفظ', 'File uploads validated before saving'), L('صلاحيات لكل عميل ومساحة عمل', 'Permissions per client and workspace'), L('سجل نشاط لكل تغيير في النتائج', 'An activity log for every finding change')].map((text) => <li key={text}><CheckCircle2 size={19} />{text}</li>)}</ul>
             </div>
             <div className="feature-visual" aria-hidden="true">
@@ -217,7 +217,7 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
         </section>
 
         <section id="process" className="public-section">
-          <div className="public-section-heading"><p className="public-eyebrow">{L('خطوات واضحة من أول يوم', 'A clear process from day one')}</p><h2>{L('اعرف إيه اللي هيحصل، خطوة بخطوة.', 'Know what happens next, step by step.')}</h2></div>
+          <div className="public-section-heading"><p className="public-eyebrow">{L('خطوات واضحة من أول يوم', 'A clear process from day one')}</p><h2>{L('اعرف وش بيصير، خطوة بخطوة.', 'Know what happens next, step by step.')}</h2></div>
           <ol className="process">{[
             [L('عرّفنا بنشاطك', 'Tell us about your business'), L('أنشئ حساب شركتك وحدد نطاق المراجعة المناسب.', 'Create your company account and request a review scope.')],
             [L('جهّز بياناتك', 'Prepare your data'), L('بعد تفعيل الحساب، ارفع ملفاتك وراجع نتيجة التحقق.', 'After approval, upload your files and check validation.')],
@@ -229,9 +229,9 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
         <section className="public-section public-faq">
           <div className="public-section-heading"><p className="public-eyebrow">{L('أسئلة شائعة', 'FAQ')}</p><h2>{L('قبل ما تبدأ', 'Before you begin')}</h2></div>
           <div className="faq-list">{[
-            [L('هل محتاج أربط حساباتي الإعلانية؟', 'Do I need to connect ad accounts?'), L('لأ. النسخة الحالية بتشتغل بملفات CSV للحملات والتحويلات، والفريق بيوضح لك التنسيق المطلوب حسب نطاق المراجعة.', 'No. The current version uses campaign and conversion CSV files. The team explains the required format for your scope.')],
-            [L('هل المخرجات توصيات آلية نهائية؟', 'Are these final automated recommendations?'), L('لأ. القواعد بتساعد في اكتشاف اللي محتاج مراجعة، والفريق بيراجع الأدلة ويعتمد المخرجات قبل نشر التقرير لك.', 'No. Rules flag items for review; the team checks the evidence and approves outputs before publishing your report.')],
-            [L('السعر بيتحدد إزاي؟', 'How is pricing determined?'), L('حسب عدد العملاء وحجم البيانات ونطاق المراجعة والمتابعة. تختار الباقة وتبعت الطلب، والفريق يتفق معاك على النطاق والسعر.', 'By number of clients, data volume, review scope and follow-up. Request a plan and agree the scope and quote with the team.')],
+            [L('هل لازم أربط حساباتي الإعلانية؟', 'Do I need to connect ad accounts?'), L('لا. النسخة الحالية تشتغل بملفات CSV للحملات والتحويلات، والفريق يوضّح لك التنسيق المطلوب حسب نطاق المراجعة.', 'No. The current version uses campaign and conversion CSV files. The team explains the required format for your scope.')],
+            [L('هل المخرجات توصيات آلية نهائية؟', 'Are these final automated recommendations?'), L('لا. القواعد تساعد في اكتشاف اللي يحتاج مراجعة، والفريق يراجع الأدلة ويعتمد المخرجات قبل ما ينشر التقرير لك.', 'No. Rules flag items for review; the team checks the evidence and approves outputs before publishing your report.')],
+            [L('كيف يتحدد السعر؟', 'How is pricing determined?'), L('حسب عدد العملاء وحجم البيانات ونطاق المراجعة والمتابعة. تختار الباقة وترسل الطلب، والفريق يتفق معك على النطاق والسعر.', 'By number of clients, data volume, review scope and follow-up. Request a plan and agree the scope and quote with the team.')],
             [L('مين يقدر يشوف بياناتي؟', 'Who can see my data?'), L('فريق المراجعة المصرّح له على حسابك فقط. كل عميل له مساحة مستقلة وصلاحيات محددة.', 'Only the review team authorized on your account. Each client has a separate space with its own permissions.')],
           ].map(([title, text]) => <details key={title}><summary>{title}<ChevronDown size={18} /></summary><p>{text}</p></details>)}</div>
         </section>
@@ -240,14 +240,14 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
           <div className="final-glow" aria-hidden="true" />
           <Sparkles size={26} />
           <h2>{L('ابدأ بصورة أوضح عن أداء نشاطك.', 'Start with a clearer picture of your performance.')}</h2>
-          <p>{L('أنشئ حساب شركتك في دقيقتين، والفريق يتواصل معاك لتحديد نطاق المراجعة.', 'Create your company account in two minutes; the team will follow up to agree the review scope.')}</p>
+          <p>{L('أنشئ حساب شركتك في دقيقتين، والفريق بيتواصل معك لتحديد نطاق المراجعة.', 'Create your company account in two minutes; the team will follow up to agree the review scope.')}</p>
           <div className="public-hero-actions"><a className="public-button" href="/sign-up" onClick={link(startPath)}>{copy.start}<ArrowUpRight size={19} /></a><a className="public-button secondary" href="/pricing" onClick={link('/pricing')}>{L('شوف الباقات', 'View plans')}</a></div>
         </section>
       </>}
 
       {page === 'pricing' && <section className="public-section public-pricing">
         <div className="hero-horizon small" aria-hidden="true" />
-        <div className="public-section-heading"><p className="public-eyebrow">{L('نطاق يناسب طريقة شغلك', 'A scope that fits your work')}</p><h1>{L('مراجعة أولى، أو متابعة مستمرة.', 'A first review. Or an ongoing partnership.')}</h1><p>{L('اختار النطاق الأقرب لاحتياجك. بنراجع حجم البيانات وطريقة المتابعة، وبعدين نتفق معاك على عرض السعر قبل بدء الخدمة.', 'Choose the scope closest to your needs. We review data volume and follow-up, then agree a quote before work begins.')}</p></div>
+        <div className="public-section-heading"><p className="public-eyebrow">{L('نطاق يناسب طريقة شغلك', 'A scope that fits your work')}</p><h1>{L('مراجعة أولى، أو متابعة مستمرة.', 'A first review. Or an ongoing partnership.')}</h1><p>{L('اختر النطاق الأقرب لاحتياجك. بنراجع حجم البيانات وطريقة المتابعة، وبعدين نتفق معك على عرض السعر قبل ما نبدأ.', 'Choose the scope closest to your needs. We review data volume and follow-up, then agree a quote before work begins.')}</p></div>
         <div className="public-plan-grid">{plans.map((plan, index) => <article key={plan.id} className={index === 1 ? 'public-plan featured' : 'public-plan'}>
           {index === 1 && <span className="plan-badge">{L('موصى به للمتابعة', 'Recommended for follow-up')}</span>}
           <h2>{ar ? plan.name : plan.en}</h2>
@@ -260,16 +260,16 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
             ['Tailored review scope', 'Client-specific permissions', 'Review team coordination', 'Agreed data and support limits'],
           ][index]).map((feature) => <li key={feature}><Check size={17} />{feature}</li>)}</ul>
         </article>)}</div>
-        <p className="public-pricing-note"><ShieldCheck size={16} />{L('اختيار الباقة بيسجل طلب مراجعة. السعر والمدة والمخرجات بيتفق عليها قبل أي دفع.', 'Choosing a plan creates a review request. Price, timeline and deliverables are agreed before any payment.')}</p>
+        <p className="public-pricing-note"><ShieldCheck size={16} />{L('اختيار الباقة يسجّل طلب مراجعة، والسعر والمدة والمخرجات نتفق عليها قبل أي دفع.', 'Choosing a plan creates a review request. Price, timeline and deliverables are agreed before any payment.')}</p>
       </section>}
 
       {page === 'signup' && <section className="public-signup">
         <div className="signup-copy">
           <p className="public-eyebrow">{L('مساحتك الخاصة تبدأ هنا', 'Your workspace starts here')}</p>
-          <h1>{L('خلّي المراجعة منظمة من أول خطوة.', 'Keep your review organized from day one.')}</h1>
-          <p className="public-lead">{L('أنشئ حساب شركتك واختار نطاق المراجعة. المسؤول بيراجع الطلب ويفعّل رفع البيانات والمتابعة.', 'Create your company account and choose a review scope. An administrator reviews the request and enables data uploads.')}</p>
-          <ul className="checklist">{[L('مساحة خاصة لشركتك', 'A private space for your company'), L('رفع ملفات بتحقق فوري', 'File uploads with instant validation'), L('تقارير بتوصلك بعد اعتمادها', 'Reports delivered after approval')].map((text) => <li key={text}><CheckCircle2 size={19} />{text}</li>)}</ul>
-          <div className="public-signup-note"><ShieldCheck size={20} /><span>{L('هتدخل على بوابة العميل الخاصة بشركتك. تفعيل الحساب وطلب الباقة بيتموا بمراجعة المسؤول.', 'You will enter your company portal. Account activation and plan requests are reviewed by an administrator.')}</span></div>
+          <h1>{L('خلّ المراجعة منظمة من أول خطوة.', 'Keep your review organized from day one.')}</h1>
+          <p className="public-lead">{L('أنشئ حساب شركتك واختر نطاق المراجعة، والمسؤول يراجع الطلب ويفعّل رفع البيانات والمتابعة.', 'Create your company account and choose a review scope. An administrator reviews the request and enables data uploads.')}</p>
+          <ul className="checklist">{[L('مساحة خاصة لشركتك', 'A private space for your company'), L('رفع ملفات بتحقق فوري', 'File uploads with instant validation'), L('تقارير توصلك بعد اعتمادها', 'Reports delivered after approval')].map((text) => <li key={text}><CheckCircle2 size={19} />{text}</li>)}</ul>
+          <div className="public-signup-note"><ShieldCheck size={20} /><span>{L('بتدخل على بوابة العميل الخاصة بشركتك، وتفعيل الحساب وطلب الباقة يتم بعد مراجعة المسؤول.', 'You will enter your company portal. Account activation and plan requests are reviewed by an administrator.')}</span></div>
         </div>
         <form onSubmit={register} className="public-form">
           <h2>{L('إنشاء حساب العميل', 'Create a client account')}</h2>
@@ -283,7 +283,7 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
           </div>
           <label>{L('نطاق المراجعة', 'Review scope')}<select value={selectedPlan} onChange={(event) => setSelectedPlan(event.target.value)}>{plans.map((plan) => <option key={plan.id} value={plan.id}>{ar ? plan.name : plan.en}</option>)}</select></label>
           <button className="public-button" disabled={busy}>{busy ? L('جارٍ إنشاء الحساب…', 'Creating account…') : L('أنشئ حسابي', 'Create my account')}<ArrowUpRight size={18} /></button>
-          <p className="public-small">{L('عندك حساب بالفعل؟', 'Already have an account?')} <a href="/sign-in" onClick={link('/sign-in')}>{copy.login}</a></p>
+          <p className="public-small">{L('عندك حساب من قبل؟', 'Already have an account?')} <a href="/sign-in" onClick={link('/sign-in')}>{copy.login}</a></p>
         </form>
       </section>}
 
@@ -297,7 +297,7 @@ export function PublicSite({ page, locale, onLocale, navigate, onAuthenticated, 
           <div><h3>{L('الحساب', 'Account')}</h3><a href="/pricing" onClick={link('/pricing')}>{copy.pricing}</a><a href="/sign-up" onClick={link('/sign-up')}>{L('إنشاء حساب', 'Create account')}</a><a href="/sign-in" onClick={link('/sign-in')}>{copy.login}</a></div>
           <div><h3>{L('اللغة', 'Language')}</h3><button onClick={onLocale}>{ar ? 'English' : 'العربية'}</button></div>
         </div>
-        <div className="footer-base"><span dir="ltr">© 2026 PMCAS</span><span>{L('كل الأرقام في هذه الصفحة بيانات توضيحية.', 'All figures on this page are illustrative sample data.')}</span></div>
+        <div className="footer-base"><span dir="ltr">© 2026 PMCAS</span><span>{L('كل الأرقام في هذي الصفحة بيانات توضيحية.', 'All figures on this page are illustrative sample data.')}</span></div>
       </footer>
     </div>
   );

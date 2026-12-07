@@ -88,8 +88,8 @@ test('PostgreSQL: two CSVs, queued audit, worker restart, finding history and im
     assert.equal((await current.request('/clients/client-lumen/overview', { cookie: analyst })).status, 403);
     const inventory = await json(await current.request(client + '/data', { cookie: analyst }), 200);
     for (const [type, file, mode] of [
-      ['campaign_csv', 'velox_campaign_nov08_14.csv', 'campaign_media'],
-      ['conversion_csv', 'velox_conversions_nov08_14.csv', 'independent_conversion'],
+      ['campaign_csv', 'rakd_campaign_nov08_14.csv', 'campaign_media'],
+      ['conversion_csv', 'rakd_conversions_nov08_14.csv', 'independent_conversion'],
     ]) {
       const rawCsv = (await readFile(new URL('../public/samples/' + file, import.meta.url), 'utf8')).replace(/2026-11-(08|09|10|11|12|13|14)/g, (_date, day) => '2026-11-' + (Number(day) + 7));
       const sourceAccount = inventory.sourceAccounts.find((row: { mode: string }) => row.mode === mode);

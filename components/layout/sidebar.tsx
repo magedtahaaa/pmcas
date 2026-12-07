@@ -69,7 +69,7 @@ export function Sidebar({
           className={cn("flex min-w-0 items-center gap-3", isCollapsed && "md:justify-center")}
           aria-label="PMCAS dashboard"
         >
-          <Image src={pmcasIcon} alt="" width={36} height={36} className="shrink-0 rounded-md ring-1 ring-sidebar-border" />
+          <Image src={pmcasIcon} alt="" width={36} height={36} className="pmcas-brand-icon shrink-0" />
           <span className={cn("min-w-0", isCollapsed && "md:sr-only")}>
             <span className="block text-sm font-semibold">PMCAS</span>
             <span className="block truncate text-xs text-sidebar-muted">Audit system</span>
@@ -83,7 +83,7 @@ export function Sidebar({
           onClick={onToggle}
           aria-label={isCollapsed ? "Expand sidebar navigation" : "Collapse sidebar navigation"}
           className={cn(
-            "flex w-full items-center gap-3 rounded-md border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand",
+            "flex w-full items-center gap-3 rounded-md border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text ",
             isCollapsed && "justify-center px-2",
           )}
         >
@@ -128,9 +128,7 @@ export function Sidebar({
                     aria-label={isCollapsed ? item.name : undefined}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex min-w-max items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand md:min-w-0",
-                      isActive &&
-                        "border-sidebar-border border-s-copper-400 bg-sidebar-hover text-sand hover:text-sand",
+                      "pmcas-sidebar-item flex min-w-max items-center gap-3 px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-text md:min-w-0",
                       isCollapsed && "md:justify-center md:px-2",
                     )}
                   >

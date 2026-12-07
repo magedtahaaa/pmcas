@@ -28,7 +28,8 @@ function blankWorkspace(): PmcasStoreData {
 export async function openWorkbenchDatabase(connectionString: string, demoMode: boolean, namespace?: string) {
   const pool = new pg.Pool({ connectionString, max: 6, connectionTimeoutMillis: 4000 });
   pool.on('error', () => console.error('An idle PMCAS database connection was interrupted.'));
-  const id = namespace ?? (demoMode ? 'demo-v1' : 'local-v1');
+  // demo-v3: Saudi synthetic clients (SAR, Asia/Riyadh). Older demo rows are left untouched.
+  const id = namespace ?? (demoMode ? 'demo-v3' : 'local-v1');
   // Apply the project migration explicitly before opening the Workbench.
   const existing = await pool.query('SELECT 1 FROM "WorkbenchState" WHERE id = $1', [id]);
   if (existing.rowCount === 0) {

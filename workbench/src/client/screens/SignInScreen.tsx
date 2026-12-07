@@ -17,6 +17,7 @@ interface AuthStatusResponse {
     name: string;
     email: string;
     roleLabel: string;
+    clientName?: string | null;
   }>;
 }
 
@@ -155,7 +156,7 @@ export function SignInScreen({ onAuthenticated, sessionNotice }: SignInScreenPro
                       {p.name}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
-                      {p.email} · {translate(p.roleLabel)}
+                      {translate(p.roleLabel)}{p.clientName ? <> · <bdi>{p.clientName}</bdi></> : null} · <bdi>{p.email}</bdi>
                     </div>
                   </div>
                   <button
