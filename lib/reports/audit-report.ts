@@ -1,33 +1,14 @@
 import { formatAuditEnum, formatScore } from "@/lib/audits/format";
-import { calculateAuditScoreSummary, type SectionScoreInput } from "@/lib/scoring";
+import { calculateAuditScoreFromRecords } from "@/lib/scoring";
+import { splitActiveItems } from "@/lib/reports/active-items";
 import type { AuditReportRecord } from "@/lib/reports/queries";
 
 export type AuditReportModel = ReturnType<typeof buildAuditReportModel>;
 
 export function buildAuditReportModel(audit: AuditReportRecord) {
-  const responsesByCriteriaId = new Map(
-    audit.responses.map((response) => [response.criteriaId, response]),
-  );
-  const sectionScoreInputs: SectionScoreInput[] = audit.template.sections.map((section) => ({
-    id: section.id,
-    name: section.name,
-    weight: section.weight,
-    criteria: section.criteria.map((criterion) => {
-      const response = responsesByCriteriaId.get(criterion.id);
-
-      return {
-        id: criterion.id,
-        weight: criterion.weight,
-        response: response
-          ? {
-              score0To5: response.score0To5,
-              confidence: response.confidence,
-            }
-          : null,
-      };
-    }),
-  }));
-  const scoreSummary = calculateAuditScoreSummary(sectionScoreInputs);
+  const scoreSummary = calculateAuditScoreFromRecords(audit.template.sections, audit.responses);
+  // Dismissed/rejected items stay in their own lists but never count as active report items.
+  const active = splitActiveItems(audit);
   const sectionScoresById = new Map(
     scoreSummary.sectionScores.map((sectionScore) => [sectionScore.sectionId, sectionScore]),
   );
@@ -38,17 +19,18 @@ export function buildAuditReportModel(audit: AuditReportRecord) {
     description: section.description,
     score: sectionScoresById.get(section.id) ?? null,
   }));
-  const overallScore = scoreSummary.overallScore ?? audit.overallScore;
-  const overallRiskLevel = scoreSummary.overallRiskLevel ?? audit.overallRisk;
-  const overallConfidence = scoreSummary.overallConfidence ?? audit.overallConfidence;
-  const criticalOrHighFindings = audit.findings.filter(
+  // Always derived from current responses; the stored Audit.overallScore is only a cache.
+  const overallScore = scoreSummary.overallScore;
+  const overallRiskLevel = scoreSummary.overallRiskLevel;
+  const overallConfidence = scoreSummary.overallConfidence;
+  const criticalOrHighFindings = active.findings.filter(
     (finding) => finding.severity === "CRITICAL" || finding.severity === "HIGH",
   );
-  const priorityFindings = buildPriorityFindings(audit.findings);
-  const topRecommendations = [...audit.recommendations]
+  const priorityFindings = buildPriorityFindings(active.findings);
+  const topRecommendations = [...active.recommendations]
     .sort((a, b) => getPriorityRank(a.priority) - getPriorityRank(b.priority))
     .slice(0, 5);
-  const experimentPreview = [...audit.experiments]
+  const experimentPreview = [...active.experiments]
     .sort((a, b) => {
       if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
       if (b.impact !== a.impact) return b.impact - a.impact;
@@ -67,6 +49,10 @@ export function buildAuditReportModel(audit: AuditReportRecord) {
     priorityFindings,
     topRecommendations,
     experimentPreview,
+    activeFindings: active.findings,
+    activeRecommendations: active.recommendations,
+    activeExperiments: active.experiments,
+    excludedItemCount: active.excludedCount,
     executiveSummary: buildExecutiveSummary({
       audit,
       overallScore,
@@ -76,8 +62,9 @@ export function buildAuditReportModel(audit: AuditReportRecord) {
       totalCriteria: scoreSummary.totalCriteria,
       highestRiskSections: scoreSummary.highestRiskSections.slice(0, 3),
       criticalOrHighFindingsCount: criticalOrHighFindings.length,
-      recommendationsCount: audit.recommendations.length,
-      experimentsCount: audit.experiments.length,
+      recommendationsCount: active.recommendations.length,
+      experimentsCount: active.experiments.length,
+      excludedItemCount: active.excludedCount,
     }),
   };
 }
@@ -110,6 +97,7 @@ function buildExecutiveSummary({
   criticalOrHighFindingsCount,
   recommendationsCount,
   experimentsCount,
+  excludedItemCount,
 }: {
   audit: AuditReportRecord;
   overallScore: number | null;
@@ -121,6 +109,7 @@ function buildExecutiveSummary({
   criticalOrHighFindingsCount: number;
   recommendationsCount: number;
   experimentsCount: number;
+  excludedItemCount: number;
 }) {
   const summary: string[] = [];
 
@@ -155,7 +144,7 @@ function buildExecutiveSummary({
   }
 
   summary.push(
-    `${criticalOrHighFindingsCount} critical/high findings, ${recommendationsCount} recommendations, and ${experimentsCount} experiments are currently linked to this audit.`,
+    `${criticalOrHighFindingsCount} critical/high findings, ${recommendationsCount} recommendations, and ${experimentsCount} experiments are currently active for this audit${excludedItemCount > 0 ? ` (${excludedItemCount} dismissed or rejected item(s) excluded)` : ""}.`,
   );
 
   return summary;
