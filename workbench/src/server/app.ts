@@ -1,11 +1,11 @@
 import { portalRouter } from './portal.ts';
 import { decorateReferences } from './references.ts';
-import { translateForLocale } from '../client/localize.ts';
+import { collectUserText, translateForLocale } from '../client/localize.ts';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { buildCsvDocument } from '../shared/csv.ts';
-import { generateReportDraftSummary } from './geminiService.ts';
+import { generateReportDraftSummary, type DraftSummary } from './geminiService.ts';
 import { HttpError, PmcasStore } from './store.ts';
 
 declare global {
@@ -21,6 +21,10 @@ export function createPmcasApp(providedStore?: PmcasStore) {
   const store = providedStore ?? new PmcasStore();
   const app = express();
   app.disable('x-powered-by');
+  // Only exact, canonical API paths reach handlers. Express otherwise matches /LOGIN and
+  // /login/ to /login, which let requests skip path-based controls (rate limit, export log).
+  app.set('case sensitive routing', true);
+  app.set('strict routing', true);
   const durable = store.getStorageMode() === 'postgres_durable';
   const cookieName = store.demoMode ? 'pmcas_demo_session' : 'pmcas_local_session';
 
@@ -438,7 +442,15 @@ export function createPmcasApp(providedStore?: PmcasStore) {
       if (!report) {
         throw new HttpError(404, 'REPORT_NOT_FOUND', 'Report not found.');
       }
-      const draft = await generateReportDraftSummary(report);
+      // Durable mode calls this handler twice: first without the database lock to make the
+      // external call (prepare), then inside the write transaction with the prepared draft.
+      const prepared = res.locals.preparedDraftSummary as DraftSummary | undefined;
+      const draft = prepared ?? await generateReportDraftSummary(report);
+      const handOff = res.locals.prepareDraftSummary as ((value: DraftSummary) => void) | undefined;
+      if (handOff) {
+        handOff(draft);
+        return;
+      }
       report.geminiDraftSummary = draft.summaryText;
       report.geminiApproved = false;
       report.geminiModel = draft.model;
@@ -600,7 +612,7 @@ export function createPmcasApp(providedStore?: PmcasStore) {
       res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${store.ensureReferences()[report.id]}.md"`);
       const language = req.get('Accept-Language')?.split(',')[0].startsWith('ar') ? 'ar' : 'en';
-      return res.send(translateForLocale(lines.join('\n'), language));
+      return res.send(translateForLocale(lines.join('\n'), language, [client.name, report.title, ...collectUserText(report)]));
     } catch (err) {
       next(err);
     }

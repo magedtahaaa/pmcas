@@ -8,7 +8,7 @@
     "start": "node --env-file-if-exists=../.env server.ts --production",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/pmcas.test.ts tests/localization.test.ts tests/security.test.ts",
+    "test": "node --test tests/pmcas.test.ts tests/localization.test.ts tests/security.test.ts tests/metrics.test.ts tests/findings.test.ts",
     "test:postgres": "node tests/run-postgres-tests.mjs"
   },
   "dependencies": {

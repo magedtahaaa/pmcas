@@ -219,7 +219,7 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          {translate(data.workspace.name)} {translate("· Workspace Settings")}
+          {data.workspace.name} {translate("· Workspace Settings")}
               </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {translate("Manage clients, memberships, conversion definitions, integration modes, versioned rule thresholds, and workspace audit logs.")}
@@ -348,7 +348,7 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
               >
                 {data.clients.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {translate(c.name)} ({translate(c.reportingCurrency)})
+                    {c.name} ({translate(c.reportingCurrency)})
                   </option>
                 ))}
               </select>
@@ -439,8 +439,8 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
                 return (
                   <tr key={mem.id}>
                     <td className="py-3 px-6">
-                      <div className="font-medium text-slate-900 dark:text-slate-100">{translate(user?.name)}</div>
-                      <div className="font-mono text-slate-500">{translate(user?.email)}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{user?.name}</div>
+                      <div className="font-mono text-slate-500">{user?.email}</div>
                     </td>
                     <td className="py-3 px-3 font-mono">{translate(client ? client.name : 'Workspace-wide')}</td>
                     <td className="py-3 px-3">
@@ -480,7 +480,7 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
               </h2>
           <form onSubmit={handleAddMember} className="mt-4 grid gap-3 md:grid-cols-3">
             <label className="text-xs">{translate("Client")}<select name="clientId" required className="mt-1 block w-full rounded border border-slate-300 bg-white p-2 dark:bg-slate-950">
-                {data.clients.map((client) => <option value={client.id} key={client.id}>{translate(client.name)}</option>)}
+                {data.clients.map((client) => <option value={client.id} key={client.id}>{client.name}</option>)}
               </select>
             </label>
             <label className="text-xs">{translate("Name")}<input name="name" required maxLength={100} className="mt-1 block w-full rounded border border-slate-300 bg-white p-2 dark:bg-slate-950" />
@@ -518,7 +518,7 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {data.sourceAccounts.map((acc) => (
                 <tr key={acc.id}>
-                  <td className="py-3 px-6 font-medium">{translate(acc.label)}</td>
+                  <td className="py-3 px-6 font-medium">{acc.label}</td>
                   <td className="py-3 px-3 font-mono">{translate(acc.provider)}</td>
                   <td className="py-3 px-6">
                     <select

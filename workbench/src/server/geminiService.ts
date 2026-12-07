@@ -1,11 +1,16 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type { ReportSnapshot } from '../shared/types.ts';
 
-export async function generateReportDraftSummary(report: ReportSnapshot): Promise<{
+export interface DraftSummary {
   summaryText: string;
   citedFindingIds: string[];
   model: string;
-}> {
+}
+
+/** Stay below the HTTP server's 15-second request timeout. */
+export const DRAFT_SUMMARY_TIMEOUT_MS = 12000;
+
+export async function generateReportDraftSummary(report: ReportSnapshot): Promise<DraftSummary> {
   if (process.env.PMCAS_ENABLE_GEMINI_SUMMARY !== 'true') {
     throw new Error('Optional Gemini report summary feature is disabled.');
   }
@@ -61,6 +66,7 @@ export async function generateReportDraftSummary(report: ReportSnapshot): Promis
     model,
     contents: `Draft a concise 3-4 sentence executive audit summary based strictly on these verified snapshot numbers and findings:\n${JSON.stringify(safePayload, null, 2)}`,
     config: {
+      abortSignal: AbortSignal.timeout(DRAFT_SUMMARY_TIMEOUT_MS),
       systemInstruction:
         'You are a performance marketing audit assistant. Only state numbers and finding IDs that appear verbatim in the provided JSON. Do not invent metrics or speculate beyond the evidence.',
       responseMimeType: 'application/json',

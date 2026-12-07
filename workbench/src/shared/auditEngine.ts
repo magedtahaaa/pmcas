@@ -4,6 +4,7 @@ import {
   enumerateDates,
   previousEqualPeriod,
 } from './metrics.ts';
+import { describeTimezoneMismatch } from './timezones.ts';
 import type {
   AuditRuleResult,
   AuditRun,
@@ -82,6 +83,14 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
 
   const results: AuditRuleResult[] = [];
 
+  // Daily rows stay on the source's calendar day. Say so on the date-sensitive rules whenever an
+  // imported revision used here was recorded in a different time zone from the client.
+  const timezoneNote = describeTimezoneMismatch(
+    revisions.filter((r) => r.clientId === client.id && revisionIds.includes(r.id)).map((r) => r.sourceTimezone),
+    client.reportingTimezone,
+  );
+  const withTimezoneNote = (text: string) => (timezoneNote ? `${text} ${timezoneNote}` : text);
+
   // AUD-01 · Data coverage
   const presentDatesByAccount = new Map<string, Set<string>>();
   for (const acc of scopedAccounts) {
@@ -125,7 +134,7 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       thresholdValue: 'Daily expected source calendar',
       numerator: null,
       denominator: null,
-      reason: 'Expected source calendar or scoped accounts are not configured.',
+      reason: withTimezoneNote('Expected source calendar or scoped accounts are not configured.'),
       recommendation: 'Verify source calendar and active account scope in settings.',
       provenance: {
         periodStart,
@@ -152,7 +161,7 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       thresholdValue: `100% of ${expectedDates.length} expected days`,
       numerator: presentSlots,
       denominator: totalExpectedSlots,
-      reason: `Missing expected daily facts for: ${missingPairs.slice(0, 5).join(', ')}${missingPairs.length > 5 ? ` (+${missingPairs.length - 5} more)` : ''}. Last active revision: ${lastActiveRev?.id ?? 'none'}.`,
+      reason: withTimezoneNote(`Missing expected daily facts for: ${missingPairs.slice(0, 5).join(', ')}${missingPairs.length > 5 ? ` (+${missingPairs.length - 5} more)` : ''}. Last active revision: ${lastActiveRev?.id ?? 'none'}.`),
       recommendation: 'Reimport missing days for the affected source accounts or confirm whether campaigns were paused.',
       provenance: {
         periodStart,
@@ -177,7 +186,7 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       thresholdValue: `100% of ${expectedDates.length} expected days`,
       numerator: presentSlots,
       denominator: totalExpectedSlots,
-      reason: 'All scoped source accounts have daily coverage across the audit period.',
+      reason: withTimezoneNote('All scoped source accounts have daily coverage across the audit period.'),
       recommendation: 'No action required.',
       provenance: {
         periodStart,
@@ -192,11 +201,43 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
   }
 
   // AUD-02 · Spend with no conversions
-  const zeroConvCampaigns = overview.campaigns.filter(
+  // Campaigns in an account that reports platform conversions only as an account-level total have
+  // no campaign-level count to check, so they are left out instead of being flagged as zero.
+  const aggregateOnlyAccounts = new Set(overview.platformAggregateOnlyAccountIds);
+  const evaluableCampaigns = overview.campaigns.filter((c) => !aggregateOnlyAccounts.has(c.sourceAccountId));
+  const skippedCampaignCount = overview.campaigns.length - evaluableCampaigns.length;
+  const skippedNote = skippedCampaignCount > 0
+    ? ` ${skippedCampaignCount} campaign(s) in accounts that report conversions only as account-level totals were not checked.`
+    : '';
+  const zeroConvCampaigns = evaluableCampaigns.filter(
     (c) => c.spend >= ruleConfig.aud02SpendFloor && c.platformConversions === 0
   );
   const periodComplete = missingPairs.length === 0;
-  if (!primaryDef || overview.campaigns.length === 0) {
+  if (primaryDef && overview.campaigns.length > 0 && evaluableCampaigns.length === 0) {
+    results.push({
+      id: `${runId}-AUD-02`,
+      runId,
+      ruleId: 'AUD-02',
+      ruleName: 'Spend with no conversions',
+      status: 'insufficient_evidence',
+      severity: 'medium',
+      observedValue: 'Account-level conversion totals only',
+      thresholdValue: `Spend >= ${ruleConfig.aud02SpendFloor} with 0 conversions`,
+      numerator: null,
+      denominator: null,
+      reason: `Conversions under "${primaryDef.canonicalName}" are reported only as account-level totals for the scoped accounts, so spend cannot be checked campaign by campaign.`,
+      recommendation: 'Import platform conversions with campaign IDs to check spend without conversions per campaign.',
+      provenance: {
+        periodStart,
+        periodEnd,
+        revisionIds,
+        definitionId,
+        comparisonDefinitionId,
+        scopedAccountIds: scopedAccountIdList,
+      },
+      evaluatedAt,
+    });
+  } else if (!primaryDef || overview.campaigns.length === 0) {
     results.push({
       id: `${runId}-AUD-02`,
       runId,
@@ -233,7 +274,7 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       thresholdValue: `Spend >= ${ruleConfig.aud02SpendFloor} ${worst.currency} with 0 conversions`,
       numerator: worst.spend,
       denominator: 0,
-      reason: `${zeroConvCampaigns.length} campaign(s) met the ${ruleConfig.aud02SpendFloor} spend floor with 0 recorded conversions under "${primaryDef.canonicalName}"${periodComplete ? '' : ' (partial period coverage noted)'}.`,
+      reason: `${zeroConvCampaigns.length} campaign(s) met the ${ruleConfig.aud02SpendFloor} spend floor with 0 recorded conversions under "${primaryDef.canonicalName}"${periodComplete ? '' : ' (partial period coverage noted)'}.${skippedNote}`,
       recommendation: 'Verify conversion tag firing, UTM attribution, and landing page funnel for the flagged campaigns.',
       provenance: {
         periodStart,
@@ -256,8 +297,8 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       observedValue: `0 campaigns above ${ruleConfig.aud02SpendFloor} with zero conversions`,
       thresholdValue: `Spend >= ${ruleConfig.aud02SpendFloor} with 0 conversions`,
       numerator: 0,
-      denominator: overview.campaigns.length,
-      reason: 'Every campaign meeting the spend floor recorded at least one mapped conversion.',
+      denominator: evaluableCampaigns.length,
+      reason: `Every campaign meeting the spend floor recorded at least one mapped conversion.${skippedNote}`,
       recommendation: 'No action required.',
       provenance: {
         periodStart,
@@ -302,7 +343,7 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       thresholdValue: `|discrepancy| >= ${ruleConfig.aud03DiscrepancyPctThreshold}% with >= ${ruleConfig.aud03MinComparisonConversions} comparison conversions`,
       numerator: platCount,
       denominator: indepCount,
-      reason: reasonText,
+      reason: withTimezoneNote(reasonText),
       recommendation: 'Align attribution windows and credit-date conventions or expand period to meet minimum comparison volume.',
       provenance: {
         periodStart,
@@ -329,9 +370,9 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
       thresholdValue: `|discrepancy| >= ${ruleConfig.aud03DiscrepancyPctThreshold}%`,
       numerator: platCount,
       denominator: indepCount,
-      reason: failed
+      reason: withTimezoneNote(failed
         ? `Eligible conversion discrepancy of ${discrepancyPct.toFixed(2)}% exceeds ±${ruleConfig.aud03DiscrepancyPctThreshold}% threshold (Platform ${platCount} vs Comparison ${indepCount} under ${primaryDef?.attributionWindow} / ${primaryDef?.creditDateConvention}).`
-        : `Eligible conversion discrepancy of ${discrepancyPct.toFixed(2)}% is within ±${ruleConfig.aud03DiscrepancyPctThreshold}% tolerance.`,
+        : `Eligible conversion discrepancy of ${discrepancyPct.toFixed(2)}% is within ±${ruleConfig.aud03DiscrepancyPctThreshold}% tolerance.`),
       recommendation: failed
         ? 'Audit conversion deduplication keys, server-side event delivery, and tag triggers between ad platform and independent source.'
         : 'No action required.',
@@ -348,7 +389,13 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
   }
 
   // AUD-04 · Campaign attribution coverage
-  const knownCampaignIds = new Set(campaignFacts.map((c) => c.campaignId));
+  // Only campaigns from accounts inside this audit's scope count as known (any date, so a
+  // conversion credited after the campaign stopped spending still maps).
+  const knownCampaignIds = new Set(
+    campaignFacts
+      .filter((c) => scopedAccountIdList.length === 0 || scopedAccountIdList.includes(c.sourceAccountId))
+      .map((c) => c.campaignId)
+  );
   const indepCampaignRows = conversionFacts.filter(
     (f) =>
       f.date >= periodStart &&
@@ -405,6 +452,31 @@ export function evaluateAuditRules(params: EvaluateAuditParams): AuditRuleResult
         denominator: totalIndepCount,
         reason: `Unmapped or blank campaign IDs found in independent conversion rows: ${unmappedIds.join(', ')}.`,
         recommendation: 'Fix UTM campaign parameter mapping or classify this source as aggregate-only in client settings.',
+        provenance: {
+          periodStart,
+          periodEnd,
+          revisionIds,
+          definitionId,
+          comparisonDefinitionId,
+          scopedAccountIds: scopedAccountIdList,
+          unmappedCampaignIds: unmappedIds,
+        },
+        evaluatedAt,
+      });
+    } else if (unmappedRows.length > 0) {
+      results.push({
+        id: `${runId}-AUD-04`,
+        runId,
+        ruleId: 'AUD-04',
+        ruleName: 'Campaign attribution coverage',
+        status: 'pass',
+        severity: 'low',
+        observedValue: `${unmappedCount} of ${totalIndepCount} conversions lack mapped campaign IDs`,
+        thresholdValue: 'Campaign attribution not required for this client',
+        numerator: totalIndepCount - unmappedCount,
+        denominator: totalIndepCount,
+        reason: `Campaign attribution is not required for this client. ${unmappedCount} of ${totalIndepCount} independent conversions have no matching campaign ID (${unmappedIds.join(', ')}) and are kept as an unattributed remainder.`,
+        recommendation: 'No action required unless campaign-level reporting is needed for this client.',
         provenance: {
           periodStart,
           periodEnd,
@@ -539,6 +611,14 @@ export function buildFindingFingerprint(clientId: string, ruleId: RuleId, scopeK
   return `${clientId}::${ruleId}::${scopeKey}::${definitionId}`;
 }
 
+/** A run over every connected account is the client's whole scope; otherwise the explicit list. */
+export function auditScopeKey(scopeAccountIds: string[], connectedAccountIds: string[]): string {
+  const requested = new Set(scopeAccountIds);
+  if (requested.size === 0) return 'all_accounts';
+  const coversAll = connectedAccountIds.length > 0 && connectedAccountIds.every((id) => requested.has(id));
+  return coversAll ? 'all_accounts' : [...requested].sort().join(',');
+}
+
 export function reconcileFindingsFromRun(params: {
   run: AuditRun;
   existingFindings: Finding[];
@@ -547,7 +627,8 @@ export function reconcileFindingsFromRun(params: {
   idFactory: () => string;
 }): Finding[] {
   const { run, existingFindings, actorId, actorName, idFactory } = params;
-  const scopeKey = run.scopeAccountIds.length > 0 ? [...run.scopeAccountIds].sort().join(',') : 'all_accounts';
+  const legacyScopeKey = run.scopeAccountIds.length > 0 ? [...run.scopeAccountIds].sort().join(',') : 'all_accounts';
+  const scopeKey = run.scopeKey ?? legacyScopeKey;
   const now = run.completedAt ?? new Date().toISOString();
   const updated = existingFindings.map((f) => ({
     ...f,
@@ -557,7 +638,18 @@ export function reconcileFindingsFromRun(params: {
 
   for (const res of run.results) {
     const fp = buildFindingFingerprint(run.clientId, res.ruleId, scopeKey, run.definitionId);
-    const existing = updated.find((f) => f.fingerprint === fp);
+    let existing = updated.find((f) => f.fingerprint === fp);
+    if (!existing && scopeKey === 'all_accounts') {
+      // Findings created before scope keys existed were keyed by the account list of that day.
+      // Adopt the most recent one for this rule and definition instead of opening a duplicate.
+      const prefix = `${run.clientId}::${res.ruleId}::`;
+      const suffix = `::${run.definitionId}`;
+      existing = updated
+        .filter((f) => f.fingerprint.startsWith(prefix) && f.fingerprint.endsWith(suffix) &&
+          !updated.some((other) => other !== f && other.fingerprint === fp))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      if (existing) existing.fingerprint = fp;
+    }
 
     if (res.status === 'fail') {
       if (!existing) {
@@ -627,8 +719,8 @@ export function reconcileFindingsFromRun(params: {
         existing.description = res.reason;
         existing.updatedAt = now;
 
-        // Reopen if previously verified or dismissed
-        if (existing.status === 'verified' || existing.status === 'dismissed') {
+        // Reopen if previously resolved, verified or dismissed: the problem is back.
+        if (existing.status === 'resolved' || existing.status === 'verified' || existing.status === 'dismissed') {
           const prevStatus = existing.status;
           existing.status = 'open';
           existing.rowVersion += 1;

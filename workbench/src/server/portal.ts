@@ -3,13 +3,14 @@ import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import { HttpError, type PmcasStore } from './store.ts';
 import { plans } from '../shared/plans.ts';
-import { translateForLocale } from '../client/localize.ts';
+import { collectUserText, translateForLocale } from '../client/localize.ts';
 
 const planId = z.enum(['audit', 'follow-up', 'teams']);
 
 export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
   respondWithSession: (res: Response, result: { user: unknown; token: string }) => unknown) {
-  const router = Router();
+  // Match the parent app: exact, case-sensitive paths only.
+  const router = Router({ caseSensitive: true, strict: true });
 
   function profileFor(userId: string) {
     const profile = store.data.portalProfiles?.find((entry) => entry.userId === userId);
@@ -110,7 +111,7 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
       }).strict().parse(req.body);
       const params = {
         ...input, userId: req.authUserId!, clientId: client.id,
-        mapping: { dateConvention: 'click_date' as const, sourceTimezone: client.reportingTimezone },
+        mapping: { dateConvention: 'click_date' as const, sourceTimezone: client.reportingTimezone, useDefinitionCreditDate: true },
       };
       if (req.params.action === 'preview') return res.json(store.previewCsvImport(params));
       if (req.params.action !== 'commit') throw new HttpError(404, 'NOT_FOUND', 'Resource not found.');
@@ -140,7 +141,8 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
         'Independent Conversions: ' + (report.snapshotMetrics.independentConversions.value ?? 'Unavailable'),
         '', ...report.snapshotFindings.map((finding) => finding.title + ' · ' + finding.severity + ' · ' + finding.status)];
       res.setHeader('Content-Disposition', 'attachment; filename="' + reference + '.txt"');
-      res.type('text/plain').send(translateForLocale(lines.map(safe).join('\n'), req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar'));
+      res.type('text/plain').send(translateForLocale(lines.map(safe).join('\n'), req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar',
+        [client.name, report.title, ...collectUserText(report)].map(safe)));
     } catch (error) { next(error); }
   });
 
