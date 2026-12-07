@@ -23,7 +23,7 @@ The owner workspace was opened to first-account registration. Real passcodes and
 
 Reviewed 6 December 2026 after the initial acceptance pass.
 
-- The combined local suites pass 32 tests across scoring/CSV, the core Workbench, localization, HTTP/security regressions and PostgreSQL behavior.
+- The combined local suites pass 38 tests (after the 7 December security follow-up) across scoring/CSV, the core Workbench, localization, HTTP/security regressions and PostgreSQL behavior.
 - The dependency audit reports zero known advisories after updating Next.js to 16.5.0 and targeted transitive packages.
 - A clean temporary copy installed from the frozen lockfile and built the Workbench successfully. This used the existing local package cache.
 - The browser walkthrough created the synthetic «متجر مدار · اختبار دورة العمل» client in the practice namespace. The client uses SAR and Asia/Riyadh, and contains a growing campaign and a stalled campaign.

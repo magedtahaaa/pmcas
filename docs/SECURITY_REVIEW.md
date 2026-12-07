@@ -17,6 +17,10 @@ Review date 7 December 2026. Scope includes the local Workbench API, its Postgre
 | Mixed conversion-source attribution | Resolve each CSV source ID within the selected client and include affected account sets in replacement checks | Campaign counts match summary and repeated alternate-anchor imports retain totals |
 | Translation could alter numeric thresholds | Include digit boundaries in phrase matching | 10 conversions retains the value 10 |
 | Known dependency advisories | Next.js 16.5.0 and constrained transitive updates | pnpm audit reports zero known advisories |
+| Logged-out session revived by re-encoding its signature (7 Dec follow-up) | Compare the canonical base64url signature text and also revoke by session ID | Every alternate final-character encoding is rejected before and after logout |
+| Path spelling skipped auth rate limit and export log (7 Dec follow-up) | Exact, case-sensitive API routing; rate-limit bucket and download detection normalize spellings | /LOGIN and /login/ return 404 and share the login bucket; download variants return 404 without an export entry |
+| Rule configuration for a client outside the workspace (7 Dec follow-up) | Client must belong to the administered workspace | Foreign and nonexistent client IDs rejected with no new configuration |
+| Optional Gemini call held the namespace write lock (7 Dec follow-up) | Authorize and call the provider against a read snapshot, then save the draft in a short transaction; 12-second client-side timeout | Concurrent write commits while a provider call is outstanding; unauthorized callers never reach the provider |
 
 The initial dependency scan reported one critical, three high and nine moderate advisories. These are dependency alerts, and their applicability depends on the code paths and platform. The final scan returned zero at the time of this review.
 

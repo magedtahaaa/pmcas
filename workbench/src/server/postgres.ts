@@ -2,10 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import pg from 'pg';
 import { createPmcasApp } from './app.ts';
+import type { DraftSummary } from './geminiService.ts';
 import { createSeedData, type PmcasStoreData } from './seedData.ts';
 import { PmcasStore } from './store.ts';
 
 type PersistedState = { data: PmcasStoreData; signingKey: string };
+
+const DRAFT_SUMMARY_PATH = /^\/api\/clients\/[^/]+\/reports\/[^/]+\/draft-summary$/;
 
 function blankWorkspace(): PmcasStoreData {
   const seed = createSeedData();
@@ -72,11 +75,54 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
 
   const attemptWindow = new Map<string, { count: number; until: number }>();
 
+  async function readState() {
+    const result = await pool.query<{ state: PersistedState }>('SELECT state FROM "WorkbenchState" WHERE id = $1', [id]);
+    if (!result.rows[0]) throw new Error('Workbench workspace is unavailable.');
+    return result.rows[0].state;
+  }
+
+  /**
+   * Run the draft-summary route once against a read-only snapshot, without the row lock,
+   * so the slow external call cannot block every other write. The route authorizes the
+   * request, makes the call and hands the draft back instead of responding. If it responds
+   * instead (403, 404, provider failure), that response is final and nothing is written.
+   */
+  async function prepareDraftSummary(req: Request, res: Response) {
+    const state = await readState();
+    const originalEnd = res.end;
+    const originalJson = res.json;
+    try {
+      return await new Promise<{ draft: DraftSummary } | { args: Parameters<Response['end']> }>((resolve, reject) => {
+        const disconnected = () => reject(new Error('The client disconnected before the operation completed.'));
+        res.once('close', disconnected);
+        res.locals.prepareDraftSummary = (draft: DraftSummary) => {
+          res.off('close', disconnected);
+          resolve({ draft });
+        };
+        res.end = ((...values: Parameters<Response['end']>) => {
+          res.off('close', disconnected);
+          resolve({ args: values });
+          return res;
+        }) as Response['end'];
+        createPmcasApp(makeStore(state)).app(req, res);
+      });
+    } finally {
+      res.end = originalEnd;
+      res.json = originalJson;
+      delete res.locals.prepareDraftSummary;
+      // Keep one correlation ID across both passes.
+      if (req.correlationId) req.headers['x-correlation-id'] = req.correlationId;
+    }
+  }
+
   async function handleApi(req: Request, res: Response) {
     const end = res.end.bind(res);
     try {
-      if (req.method === 'POST' && /^\/api\/auth\/(?:login|claim-admin|register-client)$/.test(req.path)) {
-        const key = req.path;
+      // Routing is exact, but count case and trailing-slash variants in the same bucket anyway,
+      // so a path spelling can never earn extra credential attempts.
+      const authPath = /^\/api\/auth\/(login|claim-admin|register-client)\/?$/i.exec(req.path);
+      if (req.method === 'POST' && authPath) {
+        const key = '/api/auth/' + authPath[1].toLowerCase();
         const time = Date.now();
         const prior = attemptWindow.get(key);
         const limit = prior && prior.until > time ? prior : { count: 0, until: time + 60000 };
@@ -90,12 +136,19 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
       if (req.path === '/api/auth/status') {
         res.setHeader('Cache-Control', 'no-store');
       }
-      const isRead = (req.method === 'GET' || req.method === 'HEAD') && !req.path.endsWith('/download');
+      // Downloads record an export activity entry, so they must take the write path.
+      const isRead = (req.method === 'GET' || req.method === 'HEAD') && !/\/download\/?$/i.test(req.path);
       if (isRead) {
-        const result = await pool.query<{ state: PersistedState }>('SELECT state FROM "WorkbenchState" WHERE id = $1', [id]);
-        if (!result.rows[0]) throw new Error('Workbench workspace is unavailable.');
-        createPmcasApp(makeStore(result.rows[0].state)).app(req, res);
+        createPmcasApp(makeStore(await readState())).app(req, res);
         return;
+      }
+      if (req.method === 'POST' && DRAFT_SUMMARY_PATH.test(req.path)) {
+        const prepared = await prepareDraftSummary(req, res);
+        if ('args' in prepared) {
+          end(...prepared.args);
+          return;
+        }
+        res.locals.preparedDraftSummary = prepared.draft;
       }
       // Buffer the response body until commit so success never precedes durable storage.
       const args = await update((store) => new Promise<Parameters<Response['end']>>((resolve, reject) => {

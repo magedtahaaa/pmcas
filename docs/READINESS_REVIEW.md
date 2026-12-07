@@ -54,4 +54,4 @@ Backups contain confidential data and must receive encrypted off-device storage 
 
 ## Next implementation milestone
 
-The homepage, client portal, reviewed registration, report publication and quote-based plans are implemented locally. The browser walkthrough completed client CSV intake through administrator audit and published report download. The automated suite passes 32 tests; the dependency audit reports no known advisories. Unify the manual eight-section audit model next, then complete verified identity and hosted release gates in LAUNCH_PLAN.md. The project remains a local development release.
+The homepage, client portal, reviewed registration, report publication and quote-based plans are implemented locally. The browser walkthrough completed client CSV intake through administrator audit and published report download. The automated suite passes 38 tests (7 scoring/CSV, 23 Workbench, 8 PostgreSQL); the dependency audit reports no known advisories. Unify the manual eight-section audit model next, then complete verified identity and hosted release gates in LAUNCH_PLAN.md. The project remains a local development release.
