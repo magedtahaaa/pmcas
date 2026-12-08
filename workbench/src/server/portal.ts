@@ -5,6 +5,7 @@ import { HttpError, type PmcasStore } from './store.ts';
 import { plans } from '../shared/plans.ts';
 import { collectUserText, translateForLocale } from '../client/localize.ts';
 import { buildClientReportLines } from './clientReport.ts';
+import { buildDataCheckDocument } from './reportDocument.ts';
 
 const planId = z.enum(['audit', 'follow-up', 'teams']);
 
@@ -125,6 +126,20 @@ export function portalRouter(store: PmcasStore, requireAuth: RequestHandler,
       if (result.revision.status === 'rejected') res.locals.commitRejectedImport = true;
       res.status(result.revision.status === 'rejected' ? 422 : 201).json({
         revision: { id: result.revision.id, status: result.revision.status, errors: result.revision.errors },
+      });
+    } catch (error) { next(error); }
+  });
+
+  // The published report as a client document (same view and branding as the consulting report).
+  router.get('/api/portal/reports/:reportId/document', requireAuth, (req, res, next) => {
+    try {
+      const { client } = profileFor(req.authUserId!);
+      const report = publishedFor(req.authUserId!, req.params.reportId)[0];
+      if (!report) throw new HttpError(404, 'REPORT_NOT_FOUND', 'Published report not found.');
+      const locale = req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar';
+      res.json({
+        document: buildDataCheckDocument(report, client, { locale, reference: store.ensureReferences()[report.id] ?? report.id }),
+        branding: store.reportBrandingForClient(client.id),
       });
     } catch (error) { next(error); }
   });

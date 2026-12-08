@@ -1,9 +1,12 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
 import express from 'express';
+import { z } from 'zod';
 import { localHttpSecurity, parsePublicOrigin } from './src/server/httpSecurity.ts';
 import { openWorkbenchDatabase } from './src/server/postgres.ts';
+import { HttpError } from './src/server/store.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PMCAS_PORT ?? 3001);
@@ -48,6 +51,54 @@ app.get('/api/consulting/summary', async (req, res) => {
   } catch {
     res.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Unable to read consulting data from PostgreSQL.' } });
   }
+});
+// Client report versions of consulting audits (stored with the consulting data in PostgreSQL).
+function sendRouteError(res: express.Response, error: unknown) {
+  if (error instanceof HttpError) {
+    res.status(error.status).json({ error: { code: error.code, message: error.message } });
+    return;
+  }
+  if (error instanceof z.ZodError) {
+    res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'The request is malformed.' } });
+    return;
+  }
+  console.error(error);
+  res.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Unable to read reports from PostgreSQL.' } });
+}
+function sendReport(res: express.Response, payload: unknown) {
+  if (payload === 'unauthenticated') {
+    res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } });
+  } else if (!payload) {
+    res.status(404).json({ error: { code: 'REPORT_NOT_FOUND', message: 'Report not found.' } });
+  } else {
+    res.json(payload);
+  }
+}
+app.get('/api/consulting-reports/:id/document', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try { sendReport(res, await db.consultingReportForUser(req.headers.cookie, req.params.id)); } catch (error) { sendRouteError(res, error); }
+});
+app.post('/api/consulting-reports/:id/publication', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { published } = z.object({ published: z.boolean() }).strict().parse(req.body);
+    res.json({ report: await db.setConsultingReportPublication(req.headers.cookie, req.params.id, published, randomUUID()) });
+  } catch (error) { sendRouteError(res, error); }
+});
+app.get('/api/portal/consulting-reports', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const reports = await db.portalConsultingReports(req.headers.cookie);
+    if (!reports) {
+      res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } });
+      return;
+    }
+    res.json({ reports });
+  } catch (error) { sendRouteError(res, error); }
+});
+app.get('/api/portal/consulting-reports/:id/document', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try { sendReport(res, await db.portalConsultingReport(req.headers.cookie, req.params.id)); } catch (error) { sendRouteError(res, error); }
 });
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api/')) return next();

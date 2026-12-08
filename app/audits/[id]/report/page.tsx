@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RiskBadge } from "@/components/layout/risk-badge";
 import { ScoreBadge } from "@/components/layout/score-badge";
 import { StatusBadge } from "@/components/layout/status-badge";
+import { ClientReportDelivery } from "@/components/reports/client-report-delivery";
 import { RecommendationPriorityBadge } from "@/components/recommendations/recommendation-priority-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { buildAuditReportModel } from "@/lib/reports/audit-report";
 import { buildActionPlan, buildClientSummary, getDiagnosisText, getRiskReason } from "@/lib/reports/client-narrative";
 import { getScalingReadiness } from "@/lib/reports/readiness";
 import { getAuditReport } from "@/lib/reports/queries";
+import { getClientReportReadiness, listClientReportVersions } from "@/lib/reports/client-report-versions";
 
 export const dynamic = "force-dynamic";
 
@@ -33,11 +35,19 @@ export default async function ClientReadyAuditReportPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [audit, { t, locale }] = await Promise.all([getAuditReport(id), getI18n()]);
+  const [audit, { t, locale }, versions, deliveryReadiness] = await Promise.all([
+    getAuditReport(id), getI18n(), listClientReportVersions(id), getClientReportReadiness(id),
+  ]);
 
-  if (!audit) {
+  if (!audit || !deliveryReadiness) {
     notFound();
   }
+  const latestVersion = versions[0] ?? null;
+  const deliveryBadge = !latestVersion
+    ? { label: t("Not approved yet"), variant: "neutral" as const }
+    : versions.some((version) => version.status === "PUBLISHED")
+      ? { label: t("Published to client"), variant: "success" as const }
+      : { label: t("Approved, not published"), variant: "warning" as const };
 
   const report = buildAuditReportModel(audit, locale);
   const overallRisk = toBadgeRiskLevel(report.overallRiskLevel);
@@ -93,9 +103,23 @@ export default async function ClientReadyAuditReportPage({
                 {t("Export Center")}
               </Link>
             </Button>
-            <StatusBadge status="draft" />
+            <Badge variant={deliveryBadge.variant}>{deliveryBadge.label}</Badge>
           </div>
         }
+      />
+
+      <ClientReportDelivery
+        auditId={audit.id}
+        readiness={deliveryReadiness}
+        versions={versions.map((version) => ({
+          id: version.id,
+          reference: version.reference,
+          version: version.version,
+          status: version.status,
+          approvedByName: version.approvedByName,
+          approvedOn: formatDate(version.approvedAt, locale),
+          publishedOn: version.publishedAt ? formatDate(version.publishedAt, locale) : null,
+        }))}
       />
 
       <Card className="overflow-hidden border-slate-300 bg-slate-50/90">
@@ -106,7 +130,7 @@ export default async function ClientReadyAuditReportPage({
                 <Badge variant="outline">{t("Client-ready audit report")}</Badge>
                 <Badge variant="neutral">{audit.brand.name}</Badge>
                 <Badge variant="outline">{formatDate(audit.auditDate, locale)}</Badge>
-                <StatusBadge status="draft" />
+                <Badge variant={deliveryBadge.variant}>{deliveryBadge.label}</Badge>
               </div>
               <CardTitle className="max-w-4xl text-2xl leading-8">{t(audit.title)}</CardTitle>
               <p className="max-w-4xl text-sm leading-6 text-muted-foreground">

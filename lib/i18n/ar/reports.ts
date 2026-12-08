@@ -334,4 +334,43 @@ export const reportsAr: Record<string, string> = {
     "بنود قائمة التجارب مع الفرضيات والمقاييس ودرجات بأسلوب ICE والنتائج.",
   Hypothesis: "الفرضية",
   "Priority score": "درجة الأولوية",
+  // Client report versions (approve, preview, publish)
+  "Consulting audit report": "تقرير التدقيق الاستشاري",
+  Reference: "المرجع",
+  Version: "النسخة",
+  "Issued on": "تاريخ الإصدار",
+  "{level} confidence": "ثقة {level}",
+  "{level} priority": "أولوية {level}",
+  "Key findings": "أهم النتائج",
+  "No findings were confirmed in this audit.": "ما فيه نتائج معتمدة في هذا التدقيق.",
+  "No recommendations in this report.": "ما فيه توصيات في هذا التقرير.",
+  "No experiments planned yet.": "ما فيه تجارب مخططة لسه.",
+  "Scores are directional signals, not a final verdict. Each score is paired with a confidence level that separates documented evidence from informed assumptions.":
+    "الدرجات مؤشرات اتجاهية وليست حكماً نهائياً. كل درجة معها مستوى ثقة يفرّق بين الأدلة الموثقة والافتراضات المبنية على الخبرة.",
+  "Client delivery": "التسليم للعميل",
+  "Approving freezes the report as it is now. The client sees only a published version, in their portal, with your workspace's report branding.":
+    "الاعتماد يثبّت التقرير على حالته الحالية. العميل يشوف النسخة المنشورة فقط، في بوابته، وبهوية التقارير الخاصة بمساحة العمل.",
+  "{findings} draft finding(s) and {recommendations} draft recommendation(s) will not appear in the client report until you accept them.":
+    "{findings} نتيجة و{recommendations} توصية بحالة مسودة ما راح تظهر في تقرير العميل إلا بعد اعتمادها.",
+  "This brand is not linked to a client yet, so a version can be approved and previewed but not published to a portal.":
+    "هذه العلامة التجارية غير مربوطة بعميل حتى الآن، فتقدر تعتمد نسخة وتعاينها لكن ما تقدر تنشرها في بوابة.",
+  "Approve a version for the client": "اعتماد نسخة للعميل",
+  "Approving…": "جارٍ الاعتماد…",
+  "No version approved yet. The client sees nothing until you approve and publish one.":
+    "ما فيه نسخة معتمدة لسه. العميل ما يشوف شي قبل ما تعتمد نسخة وتنشرها.",
+  "Version {version}": "النسخة {version}",
+  "Approved, not published": "معتمد وغير منشور",
+  "Published to client": "منشور للعميل",
+  "Not approved yet": "غير معتمد بعد",
+  "Approved {date} by {name}": "اعتُمد {date} بواسطة {name}",
+  "Published {date}": "نُشر {date}",
+  "Preview as the client sees it": "معاينة كما يراها العميل",
+  "Withdraw from portal": "سحب من البوابة",
+  "Publish to client portal": "نشر في بوابة العميل",
+  "Unable to update publication right now.": "تعذّر تحديث حالة النشر حالياً.",
+  "Version {version} approved as {reference}. Preview it, then publish it to the client portal.":
+    "اعتُمدت النسخة {version} برقم {reference}. عاينها ثم انشرها في بوابة العميل.",
+  "Unable to approve the report right now. Try again.": "تعذّر اعتماد التقرير حالياً. حاول مرة ثانية.",
+  Withdrawn: "مسحوب",
+  "Audit not found.": "التدقيق غير موجود.",
 };

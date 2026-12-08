@@ -140,7 +140,8 @@ export function buildActionPlan(
       value: firstExperiment
         ? tr("Track {metric} for the proposed change: {change}.", {
             metric: tr(firstExperiment.primaryMetric),
-            change: tr(firstExperiment.proposedChange),
+            // The sentence adds its own full stop.
+            change: tr(firstExperiment.proposedChange).trim().replace(/[.。]+$/u, ""),
           })
         : completionPercentage < 100
           ? tr("Complete unanswered criteria so section scores and confidence can be interpreted more reliably.")

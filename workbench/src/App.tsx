@@ -1,5 +1,6 @@
 import { PublicSite } from './client/screens/PublicSite.tsx';
 import { PortalScreen } from './client/screens/PortalScreen.tsx';
+import { ClientReportView } from './client/screens/ClientReportView.tsx';
 import { setTranslationLocale, translate } from './client/localize.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -301,6 +302,14 @@ export default function App() {
       onLocale={() => setLocale((value) => value === 'ar' ? 'en' : 'ar')}
       navigate={(path) => navigate(user?.accountType === 'client' && path === '/workspaces' ? '/portal' : path)}
       onAuthenticated={handleAuthenticated} signedIn={!!user} />;
+  }
+  // Client report view (portal clients and internal previews), outside the app shell so it prints cleanly.
+  const reportView = /^\/report-view\/(consulting|data-check)\/([^/]+)$/.exec(pathname);
+  if (user && reportView) {
+    const isClient = user.accountType === 'client';
+    return <ClientReportView kind={reportView[1] as 'consulting' | 'data-check'} id={decodeURIComponent(reportView[2])}
+      isClient={isClient} clientId={new URLSearchParams(window.location.search).get('client')}
+      onBack={() => { if (window.history.length > 1) window.history.back(); else navigate(isClient ? '/portal/reports' : '/workspaces'); }} />;
   }
   if (user?.accountType === 'client') {
     return <PortalScreen user={user} pathname={pathname.startsWith('/portal') ? pathname : '/portal'}

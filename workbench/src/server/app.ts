@@ -8,6 +8,8 @@ import { z } from 'zod';
 import { buildCsvDocument } from '../shared/csv.ts';
 import { generateReportDraftSummary, type DraftSummary } from './geminiService.ts';
 import { HttpError, PmcasStore } from './store.ts';
+import { normalizeLogoDataUrl } from './reportBranding.ts';
+import { buildDataCheckDocument } from './reportDocument.ts';
 
 declare global {
   namespace Express {
@@ -500,6 +502,23 @@ export function createPmcasApp(providedStore?: PmcasStore) {
     }
   });
 
+  // Preview of a report exactly as the client would see it in the portal (branding included).
+  app.get('/api/clients/:id/reports/:reportId/document', requireAuth, (req, res, next) => {
+    try {
+      const access = store.requireClientAccess(req.authUserId!, req.params.id);
+      const report = store.data.reports.find((entry) => entry.id === req.params.reportId && entry.clientId === access.client.id);
+      if (!report) throw new HttpError(404, 'REPORT_NOT_FOUND', 'Report not found.');
+      const locale = req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar';
+      res.json({
+        document: buildDataCheckDocument(report, access.client, { locale, reference: store.ensureReferences()[report.id] ?? report.id }),
+        branding: store.reportBrandingForClient(access.client.id),
+        status: report.publishedAt ? 'published' : 'approved',
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get('/api/clients/:id/reports/:reportId/download', requireAuth, (req, res, next) => {
     try {
       const format = typeof req.query.format === 'string' ? req.query.format : 'markdown';
@@ -644,6 +663,25 @@ export function createPmcasApp(providedStore?: PmcasStore) {
     try {
       const settings = store.getWorkspaceSettings(req.authUserId!, req.params.id);
       res.json(settings);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Partner identity on client reports (logo, name). Workspace administrators only.
+  app.put('/api/workspaces/:id/report-branding', requireAuth, (req, res, next) => {
+    try {
+      const { branding } = z.object({
+        branding: z.object({
+          partnerName: z.string().trim().min(1).max(80),
+          logoDataUrl: z.string().max(420_000).nullable(),
+        }).strict().nullable(),
+      }).strict().parse(req.body);
+      const reportBranding = store.setWorkspaceReportBranding({
+        userId: req.authUserId!, workspaceId: req.params.id, correlationId: req.correlationId!,
+        branding: branding && { partnerName: branding.partnerName, logoDataUrl: branding.logoDataUrl ? normalizeLogoDataUrl(branding.logoDataUrl) : null },
+      });
+      res.json({ reportBranding });
     } catch (err) {
       next(err);
     }

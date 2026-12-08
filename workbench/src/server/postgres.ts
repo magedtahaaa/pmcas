@@ -5,7 +5,8 @@ import pg from 'pg';
 import { createPmcasApp } from './app.ts';
 import type { DraftSummary } from './geminiService.ts';
 import { createSeedData, type PmcasStoreData } from './seedData.ts';
-import { PmcasStore } from './store.ts';
+import { HttpError, PmcasStore } from './store.ts';
+import type { ClientReportDocument, ClientReportPayload } from '../../../branding/client-report.ts';
 
 type PersistedState = { data: PmcasStoreData; signingKey: string };
 
@@ -308,5 +309,131 @@ export async function openWorkbenchDatabase(connectionString: string, demoMode: 
     });
   }
 
-  return { pool, handleApi, processNextAudit, resolveSessionUser, resolveClientForUser, consultingSummary };
+  /** Signed-in client-portal account with an approved profile, or null. */
+  async function portalContext(cookieHeader: string | undefined) {
+    const token = cookieHeader?.split(';').map((part) => part.trim())
+      .filter((part) => part.startsWith(sessionCookieName + '='))
+      .map((part) => part.slice(sessionCookieName.length + 1))
+      .find(Boolean);
+    if (!token) return null;
+    const store = makeStore(await readState());
+    const claims = store.verifySessionToken(token);
+    const user = claims && store.getUserById(claims.userId);
+    if (!user || user.accountType !== 'client') return null;
+    const profile = store.data.portalProfiles?.find((entry) => entry.userId === user.id);
+    const client = store.data.clients.find((entry) => entry.id === profile?.clientId && entry.active);
+    if (!profile || !client || profile.status !== 'approved' || !store.getEffectiveClientAccess(user.id, client.id).allowed) return null;
+    return { store, user, client };
+  }
+
+  type ClientReportRow = {
+    id: string; reference: string; version: number; status: 'APPROVED' | 'PUBLISHED' | 'WITHDRAWN';
+    document: ClientReportDocument; publishedAt: Date | null; auditId: string; workbenchClientId: string | null;
+  };
+
+  async function readClientReport(id: string) {
+    const result = await pool.query<ClientReportRow>(
+      `SELECT r.id, r.reference, r.version, r.status::text AS status, r.document, r."publishedAt", r."auditId",
+              b."workbenchClientId"
+       FROM "ClientReport" r JOIN "Brand" b ON b.id = r."brandId" WHERE r.id = $1`, [id]);
+    return result.rows[0] ?? null;
+  }
+
+  /** The Workbench client a consulting brand is linked to, if this store has it. */
+  function linkedClient(store: PmcasStore, workbenchClientId: string | null) {
+    if (!workbenchClientId) return null;
+    return store.data.clients.find((client) => workbenchClientIdCandidates(client.id).includes(workbenchClientId)) ?? null;
+  }
+
+  const statusName = (status: ClientReportRow['status']) =>
+    status === 'PUBLISHED' ? 'published' as const : status === 'WITHDRAWN' ? 'withdrawn' as const : 'approved' as const;
+
+  /**
+   * Internal preview of a consulting client report version, with the branding the client would see.
+   * A linked report needs access to that client; an unlinked one is visible to any internal user,
+   * like the rest of the consulting track.
+   */
+  async function consultingReportForUser(cookieHeader: string | undefined, id: string): Promise<ClientReportPayload | 'unauthenticated' | null> {
+    const context = await sessionContext(cookieHeader);
+    if (!context) return 'unauthenticated';
+    const row = await readClientReport(id);
+    if (!row) return null;
+    const client = linkedClient(context.store, row.workbenchClientId);
+    if (row.workbenchClientId) {
+      if (!client || !context.store.getEffectiveClientAccess(context.user.id, client.id).allowed) return null;
+    }
+    return { document: row.document, branding: client ? context.store.reportBrandingForClient(client.id) : null, status: statusName(row.status) };
+  }
+
+  /**
+   * Publishes (or withdraws) a consulting report version in the linked client's portal. Workspace administrators
+   * of that client only. Publishing a version withdraws the audit's other published versions, so the client sees one.
+   */
+  async function setConsultingReportPublication(cookieHeader: string | undefined, id: string, published: boolean, correlationId: string) {
+    const context = await sessionContext(cookieHeader);
+    if (!context) throw new HttpError(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+    const row = await readClientReport(id);
+    if (!row) throw new HttpError(404, 'REPORT_NOT_FOUND', 'Report not found.');
+    const client = linkedClient(context.store, row.workbenchClientId);
+    if (!client) throw new HttpError(409, 'BRAND_NOT_LINKED', 'Link this brand to a client before publishing its report.');
+    context.store.requireWorkspaceAdmin(context.user.id, client.workspaceId);
+
+    const connection = await pool.connect();
+    try {
+      await connection.query('BEGIN');
+      if (published) {
+        await connection.query(
+          `UPDATE "ClientReport" SET status = 'WITHDRAWN', "updatedAt" = now()
+           WHERE "auditId" = $1 AND status = 'PUBLISHED' AND id <> $2`, [row.auditId, id]);
+        await connection.query(
+          `UPDATE "ClientReport" SET status = 'PUBLISHED', "publishedAt" = now(), "updatedAt" = now() WHERE id = $1`, [id]);
+      } else {
+        await connection.query(`UPDATE "ClientReport" SET status = 'WITHDRAWN', "updatedAt" = now() WHERE id = $1`, [id]);
+      }
+      await connection.query('COMMIT');
+    } catch (error) {
+      await connection.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      connection.release();
+    }
+    await update((store) => {
+      store.logActivity({
+        workspaceId: client.workspaceId, clientId: client.id, actorId: context.user.id, actorEmail: context.user.email,
+        event: published ? 'report_published' : 'report_unpublished', scope: 'client:' + client.id, correlationId,
+        details: 'Consulting report ' + row.reference + (published ? ' published to client portal.' : ' withdrawn from client portal.'),
+      });
+    });
+    return { id, status: published ? 'published' as const : 'withdrawn' as const };
+  }
+
+  /** Published consulting reports of the signed-in portal client, newest first. */
+  async function portalConsultingReports(cookieHeader: string | undefined) {
+    const context = await portalContext(cookieHeader);
+    if (!context) return null;
+    const result = await pool.query<{ id: string; reference: string; version: number; document: ClientReportDocument; publishedAt: Date }>(
+      `SELECT r.id, r.reference, r.version, r.document, r."publishedAt"
+       FROM "ClientReport" r JOIN "Brand" b ON b.id = r."brandId"
+       WHERE r.status = 'PUBLISHED' AND b."workbenchClientId" = ANY($1::text[])
+       ORDER BY r."publishedAt" DESC`, [workbenchClientIdCandidates(context.client.id)]);
+    return result.rows.map((row) => ({
+      id: row.id, reference: row.reference, version: row.version, publishedAt: new Date(row.publishedAt).toISOString(),
+      title: row.document.title, subtitle: row.document.subtitle, tiles: row.document.tiles.slice(0, 3),
+    }));
+  }
+
+  /** One published consulting report of the signed-in portal client, with the workspace branding. */
+  async function portalConsultingReport(cookieHeader: string | undefined, id: string): Promise<ClientReportPayload | 'unauthenticated' | null> {
+    const context = await portalContext(cookieHeader);
+    if (!context) return 'unauthenticated';
+    const row = await readClientReport(id);
+    if (!row || row.status !== 'PUBLISHED' || !row.workbenchClientId ||
+      !workbenchClientIdCandidates(context.client.id).includes(row.workbenchClientId)) return null;
+    return { document: row.document, branding: context.store.reportBrandingForClient(context.client.id) };
+  }
+
+  return {
+    pool, handleApi, processNextAudit, resolveSessionUser, resolveClientForUser, consultingSummary,
+    consultingReportForUser, setConsultingReportPublication, portalConsultingReports, portalConsultingReport,
+  };
 }

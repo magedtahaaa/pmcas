@@ -1,4 +1,5 @@
 import { PortalRequests } from '../components/PortalRequests.tsx';
+import { ReportBrandingPanel } from '../components/ReportBrandingPanel.tsx';
 import { translate } from '../localize.ts';
 import { formatLocalDateTime } from '../period.ts';
 import { describeActivity } from '../activity.ts';
@@ -240,6 +241,8 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
       )}
 
       <PortalRequests workspaceId={workspaceId} onChanged={() => { void loadSettings(); onClientCreated(); }} />
+
+      {data && <ReportBrandingPanel workspaceId={workspaceId} branding={data.workspace.reportBranding} onSaved={() => { void loadSettings(); }} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Create Client */}

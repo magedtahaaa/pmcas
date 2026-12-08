@@ -202,6 +202,67 @@ test('Security: invalid CSV rejection history persists without changing active r
   }
 });
 
+type Database = Awaited<ReturnType<typeof openWorkbenchDatabase>>;
+
+/** Consulting report versions: internal preview, admin-only publication, one published version, own client only. */
+async function consultingReportChecks(db: Database, { admin, client, other, clientId }: { admin: string; client: string; other: string; clientId: string }) {
+  const suffix = randomUUID();
+  const ids = { template: 'tpl-' + suffix, brand: 'brand-' + suffix, audit: 'audit-' + suffix, v1: 'cr1-' + suffix, v2: 'cr2-' + suffix };
+  const document = (version: number) => ({
+    schema: 1, kind: 'consulting', locale: 'en', title: 'Consulting audit report', subtitle: 'Test audit', clientName: 'Test Company',
+    reference: 'CR-TEST-' + version, version, issuedOn: 'Dec 8, 2026',
+    labels: { reference: 'Reference', version: 'Version', issuedOn: 'Issued on', summary: 'Executive summary', poweredBy: 'Powered by PMCAS' },
+    tiles: [{ label: 'Overall score', value: '62/100' }], summary: [], sections: [], disclaimer: 'Directional.',
+  });
+  const status = async (id: string) => (await db.pool.query('SELECT status::text AS s FROM "ClientReport" WHERE id=$1', [id])).rows[0].s as string;
+  const rejectsWith = (code: number) => (error: unknown) => (error as { status?: number }).status === code;
+  try {
+    await db.pool.query('INSERT INTO "AuditTemplate"(id, name, version, "updatedAt") VALUES ($1, $2, \'test\', now())', [ids.template, 'Test ' + suffix]);
+    await db.pool.query('INSERT INTO "Brand"(id, name, "workbenchClientId", "updatedAt") VALUES ($1, \'Test Company\', $2, now())', [ids.brand, clientId]);
+    await db.pool.query('INSERT INTO "Audit"(id, "brandId", "templateId", title, "updatedAt") VALUES ($1, $2, $3, \'Test audit\', now())', [ids.audit, ids.brand, ids.template]);
+    for (const [id, version] of [[ids.v1, 1], [ids.v2, 2]] as const) {
+      await db.pool.query(
+        'INSERT INTO "ClientReport"(id, reference, "auditId", "brandId", version, document, "updatedAt") VALUES ($1, $2, $3, $4, $5, $6, now())',
+        [id, 'CR-TEST-' + suffix + '-' + version, ids.audit, ids.brand, version, document(version)]);
+    }
+
+    assert.deepEqual(await db.portalConsultingReports(client), []);
+    assert.equal(await db.portalConsultingReport(client, ids.v1), null);
+    assert.equal(await db.consultingReportForUser(undefined, ids.v1), 'unauthenticated');
+    const preview = await db.consultingReportForUser(admin, ids.v1);
+    assert.ok(preview && typeof preview === 'object');
+    assert.equal(preview.status, 'approved');
+    assert.equal(preview.branding?.partnerName, 'Test Partner');
+
+    await assert.rejects(db.setConsultingReportPublication(client, ids.v1, true, randomUUID()), (error: unknown) => [401, 403].includes((error as { status?: number }).status ?? 0));
+    await db.setConsultingReportPublication(admin, ids.v1, true, randomUUID());
+    assert.deepEqual((await db.portalConsultingReports(client))?.map((entry) => entry.version), [1]);
+    const visible = await db.portalConsultingReport(client, ids.v1);
+    assert.ok(visible && typeof visible === 'object');
+    assert.equal(visible.document.version, 1);
+    assert.equal(visible.branding?.partnerName, 'Test Partner');
+    assert.equal(((await db.portalConsultingReports(other)) ?? []).length, 0);
+    assert.notEqual(typeof await db.portalConsultingReport(other, ids.v1), 'object');
+
+    await db.setConsultingReportPublication(admin, ids.v2, true, randomUUID());
+    assert.equal(await status(ids.v1), 'WITHDRAWN');
+    assert.equal(await status(ids.v2), 'PUBLISHED');
+    assert.deepEqual((await db.portalConsultingReports(client))?.map((entry) => entry.version), [2]);
+    assert.equal(await db.portalConsultingReport(client, ids.v1), null);
+
+    await db.setConsultingReportPublication(admin, ids.v2, false, randomUUID());
+    assert.deepEqual(await db.portalConsultingReports(client), []);
+
+    await db.pool.query('UPDATE "Brand" SET "workbenchClientId" = NULL WHERE id = $1', [ids.brand]);
+    await assert.rejects(db.setConsultingReportPublication(admin, ids.v2, true, randomUUID()), rejectsWith(409));
+  } finally {
+    await db.pool.query('DELETE FROM "ClientReport" WHERE "auditId" = $1', [ids.audit]);
+    await db.pool.query('DELETE FROM "Audit" WHERE id = $1', [ids.audit]);
+    await db.pool.query('DELETE FROM "Brand" WHERE id = $1', [ids.brand]);
+    await db.pool.query('DELETE FROM "AuditTemplate" WHERE id = $1', [ids.template]);
+  }
+}
+
 test('Portal: isolated registration, reviewed activation, published-only reports, suspension and stable references', async () => {
   const namespace = 'test-portal-' + randomUUID();
   let current = await start(true, namespace);
@@ -295,6 +356,18 @@ test('Portal: isolated registration, reviewed activation, published-only reports
     assert.equal((await json(await current.request('/portal', { cookie: firstCookie }), 200)).reports.length, 0);
     assert.equal((await current.request('/portal/reports/' + report.id + '/download', { cookie: firstCookie })).status, 404);
     assert.equal((await current.request(publication, { cookie: admin, body: { published: true } })).status, 200);
+
+    // The same report as a client document: own published report only, no internal fields, workspace branding applied.
+    const logo = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]).toString('base64');
+    assert.equal((await current.request('/workspaces/ws-northstar/report-branding', {
+      cookie: admin, method: 'PUT', body: { branding: { partnerName: 'Test Partner', logoDataUrl: logo } },
+    })).status, 200);
+    assert.equal((await current.request('/portal/reports/' + report.id + '/document', { cookie: secondCookie })).status, 404);
+    const dataCheck = await json(await current.request('/portal/reports/' + report.id + '/document', { cookie: firstCookie }), 200);
+    assert.equal(dataCheck.document.kind, 'data-check');
+    assert.equal(dataCheck.branding.partnerName, 'Test Partner');
+    assert.doesNotMatch(JSON.stringify(dataCheck), /INTERNAL-SECRET|resolutionNote|revisionIds|passwordHash/);
+    await consultingReportChecks(current.db, { admin, client: firstCookie, other: secondCookie, clientId: portal.client.id });
 
     await current.close();
     current = await start(true, namespace);

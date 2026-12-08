@@ -84,3 +84,21 @@ test('the client report download is complete, formatted, translated and free of 
   assert.match(arabic, /الإنفاق: 6,012\.00 SAR/);
   assert.match(arabic, /^Store review$/m);
 });
+
+test('Arabic data-check documents keep amounts and English metric labels in reading order', async () => {
+  const { buildDataCheckDocument } = await import('../src/server/reportDocument.ts');
+  const { createSeedData } = await import('../src/server/seedData.ts');
+  const data = createSeedData();
+  const report = data.reports[0];
+  const client = data.clients.find((entry) => entry.id === report.clientId)!;
+  const ar = buildDataCheckDocument(report, client, { locale: 'ar', reference: 'RP-TEST' });
+  assert.equal(ar.locale, 'ar');
+  assert.match(ar.summary[0], /\u2067CTR: \u2066[\d.,]+%\u2069\u2069/);
+  for (const item of ar.sections[0].items) {
+    for (const field of item.fields ?? []) {
+      assert.doesNotMatch(field.value.replace(/\u2066[^\u2069]*\u2069/g, ''), /\d SAR|\d%/, field.value);
+    }
+  }
+  const en = buildDataCheckDocument(report, client, { locale: 'en', reference: 'RP-TEST' });
+  assert.doesNotMatch(JSON.stringify(en), /[\u2066\u2067\u2069]/);
+});

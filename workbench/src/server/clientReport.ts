@@ -53,7 +53,7 @@ export function buildClientReportLines(
   ];
 }
 
-function withLocalDates(text: string, timeZone: string) {
+export function withLocalDates(text: string, timeZone: string) {
   return text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, (iso) => {
     try {
       return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));

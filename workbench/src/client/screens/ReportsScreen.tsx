@@ -378,12 +378,18 @@ export function ReportsScreen({ clientId, role }: ReportsScreenProps) {
                 </p>
               </div>
 
-              {role === 'workspace_admin' && <div className="portal-publication">
+              <div className="portal-publication">
                 <div><strong>{translate('Client report visibility')}</strong><p>{translate(selected.publishedAt ? 'Published in the client portal' : 'Internal draft. Publish when the client report is ready.')}</p></div>
-                <button type="button" disabled={busy} className="public-button secondary" onClick={() => void togglePublication(selected)}>
-                  {translate(selected.publishedAt ? 'Unpublish report' : 'Publish to client')}
-                </button>
-              </div>}
+                <div className="flex flex-wrap gap-2">
+                  <a className="public-button secondary" target="_blank" rel="noopener"
+                    href={`/report-view/data-check/${encodeURIComponent(selected.id)}?client=${encodeURIComponent(clientId)}`}>
+                    {translate('Preview as the client sees it')}
+                  </a>
+                  {role === 'workspace_admin' && <button type="button" disabled={busy} className="public-button secondary" onClick={() => void togglePublication(selected)}>
+                    {translate(selected.publishedAt ? 'Unpublish report' : 'Publish to client')}
+                  </button>}
+                </div>
+              </div>
 
               {/* Assumptions & Revisions */}
               <div className="space-y-2">

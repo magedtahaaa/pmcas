@@ -1292,6 +1292,31 @@ export class PmcasStore {
   }
 
   // --- Workspace Settings (UI-08) ---
+  /** Sets or clears the partner branding on this workspace's client reports. Workspace administrators only. */
+  setWorkspaceReportBranding(params: {
+    userId: string; workspaceId: string; correlationId: string;
+    branding: { partnerName: string; logoDataUrl: string | null } | null;
+  }) {
+    const workspace = this.requireWorkspaceAdmin(params.userId, params.workspaceId);
+    workspace.reportBranding = params.branding
+      ? { partnerName: params.branding.partnerName, logoDataUrl: params.branding.logoDataUrl, updatedAt: new Date().toISOString() }
+      : null;
+    const actor = this.getUserById(params.userId)!;
+    this.logActivity({
+      workspaceId: workspace.id, clientId: null, actorId: actor.id, actorEmail: actor.email,
+      event: 'report_branding_updated', scope: 'workspace:' + workspace.id, correlationId: params.correlationId,
+      details: params.branding ? 'Client report branding set to ' + params.branding.partnerName + '.' : 'Client report branding cleared.',
+    });
+    return workspace.reportBranding;
+  }
+
+  /** The report branding that applies to a client's reports, or null for PMCAS branding only. */
+  reportBrandingForClient(clientId: string) {
+    const client = this.data.clients.find((entry) => entry.id === clientId);
+    const branding = this.data.workspaces.find((entry) => entry.id === client?.workspaceId)?.reportBranding;
+    return branding ? { partnerName: branding.partnerName, logoDataUrl: branding.logoDataUrl } : null;
+  }
+
   getWorkspaceSettings(userId: string, workspaceId: string) {
     const workspace = this.requireWorkspaceAdmin(userId, workspaceId);
     const clients = this.data.clients.filter((c) => c.workspaceId === workspaceId);
