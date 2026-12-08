@@ -1,4 +1,5 @@
 import { portalRouter } from './portal.ts';
+import { formatNumber } from '../shared/format.ts';
 import { decorateReferences } from './references.ts';
 import { collectUserText, translateForLocale } from '../client/localize.ts';
 import crypto from 'crypto';
@@ -7,6 +8,8 @@ import { z } from 'zod';
 import { buildCsvDocument } from '../shared/csv.ts';
 import { generateReportDraftSummary, type DraftSummary } from './geminiService.ts';
 import { HttpError, PmcasStore } from './store.ts';
+import { normalizeLogoDataUrl } from './reportBranding.ts';
+import { buildDataCheckDocument } from './reportDocument.ts';
 
 declare global {
   namespace Express {
@@ -30,7 +33,10 @@ export function createPmcasApp(providedStore?: PmcasStore) {
 
   function respondWithSession(res: Response, result: { user: unknown; token: string }) {
     if (!durable) return res.json(result);
-    res.cookie(cookieName, result.token, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api', maxAge: 43200000 });
+    // Path '/' so the consulting pages (/consulting) share the same sign-in. Drop any older /api-scoped cookie,
+    // which browsers would otherwise send first and shadow the new one.
+    res.cookie(cookieName, result.token, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/', maxAge: 43200000 });
+    res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api' });
     return res.json({ user: result.user });
   }
 
@@ -111,18 +117,21 @@ export function createPmcasApp(providedStore?: PmcasStore) {
           : store.data.users.filter((user) => user.issuer === 'pmcas-preview' && user.accountType !== 'client').map((u) => {
               const memberships = store.data.memberships.filter((m) => m.userId === u.id);
               const primary = memberships[0];
+              const clientName = store.data.clients.find((client) => client.id === primary?.clientId)?.name;
+              const role =
+                primary?.role === 'workspace_admin'
+                  ? 'Workspace admin · all clients'
+                  : primary?.role === 'analyst'
+                  ? 'Analyst'
+                  : primary?.canExport
+                  ? 'Viewer · export allowed'
+                  : 'Viewer · no export';
               return {
                 id: u.id,
                 name: u.name,
                 email: u.email,
-                roleLabel:
-                  primary?.role === 'workspace_admin'
-                    ? 'Workspace Admin (All Clients)'
-                    : primary?.role === 'analyst'
-                    ? 'Analyst (Velox Only)'
-                    : primary?.canExport
-                    ? 'Viewer · Export Granted (Lumen Only)'
-                    : 'Viewer · No Export (Velox Only)',
+                roleLabel: role,
+                clientName: clientName ?? null,
               };
             }),
     });
@@ -173,11 +182,22 @@ export function createPmcasApp(providedStore?: PmcasStore) {
     const token = durable ? cookie?.slice(cookieName.length + 1) : bearer;
     if (token) store.revokeSessionToken(token);
     res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api' });
+    res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/' });
     res.json({ signedOut: true });
   });
 
   app.get('/api/auth/me', requireAuth, (req, res) => {
     const user = store.getUserById(req.authUserId!);
+    if (durable) {
+      // Sessions issued before the consulting pages joined this server were scoped to /api.
+      // Re-issue the same token site-wide so /consulting sees it; its signed expiry still applies.
+      const token = req.headers.cookie?.split(';').map((part) => part.trim())
+        .find((part) => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+      if (token) {
+        res.cookie(cookieName, token, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/', maxAge: 43200000 });
+        res.clearCookie(cookieName, { secure: process.env.PMCAS_SECURE_COOKIES === 'true', httpOnly: true, sameSite: 'strict', path: '/api' });
+      }
+    }
     res.json({ user, authStatus: store.getAuthStatus() });
   });
 
@@ -482,6 +502,23 @@ export function createPmcasApp(providedStore?: PmcasStore) {
     }
   });
 
+  // Preview of a report exactly as the client would see it in the portal (branding included).
+  app.get('/api/clients/:id/reports/:reportId/document', requireAuth, (req, res, next) => {
+    try {
+      const access = store.requireClientAccess(req.authUserId!, req.params.id);
+      const report = store.data.reports.find((entry) => entry.id === req.params.reportId && entry.clientId === access.client.id);
+      if (!report) throw new HttpError(404, 'REPORT_NOT_FOUND', 'Report not found.');
+      const locale = req.get('Accept-Language')?.startsWith('en') ? 'en' : 'ar';
+      res.json({
+        document: buildDataCheckDocument(report, access.client, { locale, reference: store.ensureReferences()[report.id] ?? report.id }),
+        branding: store.reportBrandingForClient(access.client.id),
+        status: report.publishedAt ? 'published' : 'approved',
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get('/api/clients/:id/reports/:reportId/download', requireAuth, (req, res, next) => {
     try {
       const format = typeof req.query.format === 'string' ? req.query.format : 'markdown';
@@ -584,13 +621,13 @@ export function createPmcasApp(providedStore?: PmcasStore) {
         ``,
         `| Metric | Value | Notes |`,
         `|---|---|---|`,
-        `| Spend | ${m.spend.available ? `${m.spend.value?.toFixed(2)} ${report.currency ?? ''}` : 'Unavailable'} | ${m.spend.unavailableReason ?? 'OK'} |`,
+        `| Spend | ${m.spend.available ? `${formatNumber(m.spend.value ?? 0, 2)} ${report.currency ?? ''}` : 'Unavailable'} | ${m.spend.unavailableReason ?? 'OK'} |`,
         `| Impressions | ${m.impressions.available ? m.impressions.value : 'Unavailable'} | ${m.impressions.unavailableReason ?? 'OK'} |`,
         `| Clicks | ${m.clicks.available ? m.clicks.value : 'Unavailable'} | ${m.clicks.unavailableReason ?? 'OK'} |`,
         `| CTR | ${m.ctr.available ? `${m.ctr.value?.toFixed(2)}%` : 'Unavailable'} | ${m.ctr.unavailableReason ?? 'OK'} |`,
-        `| CPC | ${m.cpc.available ? `${m.cpc.value?.toFixed(2)}` : 'Unavailable'} | ${m.cpc.unavailableReason ?? 'OK'} |`,
+        `| CPC | ${m.cpc.available ? `${formatNumber(m.cpc.value ?? 0, 2)}` : 'Unavailable'} | ${m.cpc.unavailableReason ?? 'OK'} |`,
         `| Platform Conversions | ${m.platformConversions.available ? m.platformConversions.value : 'Unavailable'} | ${m.platformConversions.unavailableReason ?? 'OK'} |`,
-        `| CPA | ${m.cpa.available ? `${m.cpa.value?.toFixed(2)}` : 'Unavailable'} | ${m.cpa.unavailableReason ?? 'OK'} |`,
+        `| CPA | ${m.cpa.available ? `${formatNumber(m.cpa.value ?? 0, 2)}` : 'Unavailable'} | ${m.cpa.unavailableReason ?? 'OK'} |`,
         `| ROAS | ${m.roas.available ? `${m.roas.value?.toFixed(2)}x` : 'Unavailable'} | ${m.roas.unavailableReason ?? 'OK'} |`,
         `| Independent Conversions | ${m.independentConversions.available ? m.independentConversions.value : 'Unavailable'} | ${m.independentConversions.unavailableReason ?? 'OK'} |`,
         `| Conversion Discrepancy | ${m.discrepancyPct.available ? `${m.discrepancyPct.value?.toFixed(2)}%` : 'Unavailable'} | ${m.discrepancyReason ?? 'Eligible comparison'} |`,
@@ -626,6 +663,25 @@ export function createPmcasApp(providedStore?: PmcasStore) {
     try {
       const settings = store.getWorkspaceSettings(req.authUserId!, req.params.id);
       res.json(settings);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Partner identity on client reports (logo, name). Workspace administrators only.
+  app.put('/api/workspaces/:id/report-branding', requireAuth, (req, res, next) => {
+    try {
+      const { branding } = z.object({
+        branding: z.object({
+          partnerName: z.string().trim().min(1).max(80),
+          logoDataUrl: z.string().max(420_000).nullable(),
+        }).strict().nullable(),
+      }).strict().parse(req.body);
+      const reportBranding = store.setWorkspaceReportBranding({
+        userId: req.authUserId!, workspaceId: req.params.id, correlationId: req.correlationId!,
+        branding: branding && { partnerName: branding.partnerName, logoDataUrl: branding.logoDataUrl ? normalizeLogoDataUrl(branding.logoDataUrl) : null },
+      });
+      res.json({ reportBranding });
     } catch (err) {
       next(err);
     }

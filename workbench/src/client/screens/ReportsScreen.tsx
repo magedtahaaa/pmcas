@@ -1,4 +1,6 @@
 import { translate } from '../localize.ts';
+import { formatNumber } from '../../shared/format.ts';
+import { formatLocalDateTime } from '../period.ts';
 import React, { useEffect, useState } from 'react';
 import { Check, Download, FileText, Sparkles } from 'lucide-react';
 import { ApiError, apiFetch, downloadAuthorizedFile } from '../api.ts';
@@ -256,7 +258,7 @@ export function ReportsScreen({ clientId, role }: ReportsScreenProps) {
               <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <div className="text-xs font-mono text-slate-500">
-                    {translate("Snapshot")}{' '}{translate(selected.id)} {translate("· Template")}{' '}{translate(selected.templateVersion)} {translate("· Created")}{' '}{translate(selected.createdAt.slice(0, 16).replace('T', ' '))}
+                    {translate("Snapshot")}{' '}{translate(selected.id)} {translate("· Template")}{' '}{translate(selected.templateVersion)} {translate("· Created")}{' '}{formatLocalDateTime(selected.createdAt)}
                   </div>
                   <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
                     {translate(selected.title)}
@@ -305,7 +307,7 @@ export function ReportsScreen({ clientId, role }: ReportsScreenProps) {
                   <div className="text-slate-500 font-sans">{translate("Spend")}</div>
                   <div className="mt-1 text-base font-semibold">
                     {translate(selected.snapshotMetrics.spend.available
-                      ? `${selected.snapshotMetrics.spend.value?.toFixed(2)} ${selected.currency ?? ''}`
+                      ? `${formatNumber(selected.snapshotMetrics.spend.value ?? 0, 2)} ${selected.currency ?? ''}`
                       : 'Unavailable')}
                   </div>
                 </div>
@@ -376,12 +378,18 @@ export function ReportsScreen({ clientId, role }: ReportsScreenProps) {
                 </p>
               </div>
 
-              {role === 'workspace_admin' && <div className="portal-publication">
+              <div className="portal-publication">
                 <div><strong>{translate('Client report visibility')}</strong><p>{translate(selected.publishedAt ? 'Published in the client portal' : 'Internal draft. Publish when the client report is ready.')}</p></div>
-                <button type="button" disabled={busy} className="public-button secondary" onClick={() => void togglePublication(selected)}>
-                  {translate(selected.publishedAt ? 'Unpublish report' : 'Publish to client')}
-                </button>
-              </div>}
+                <div className="flex flex-wrap gap-2">
+                  <a className="public-button secondary" target="_blank" rel="noopener"
+                    href={`/report-view/data-check/${encodeURIComponent(selected.id)}?client=${encodeURIComponent(clientId)}`}>
+                    {translate('Preview as the client sees it')}
+                  </a>
+                  {role === 'workspace_admin' && <button type="button" disabled={busy} className="public-button secondary" onClick={() => void togglePublication(selected)}>
+                    {translate(selected.publishedAt ? 'Unpublish report' : 'Publish to client')}
+                  </button>}
+                </div>
+              </div>
 
               {/* Assumptions & Revisions */}
               <div className="space-y-2">

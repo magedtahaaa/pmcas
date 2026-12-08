@@ -11,6 +11,19 @@ try {
   const data = state.data;
   const workspace = data.workspaces[0];
   const seed = createSeedData();
+  // --replace removes the previously imported synthetic samples (ids starting with "sample-", and
+  // anything recorded against a sample client) before adding the current ones. Owner data stays.
+  if (process.argv.includes('--replace')) {
+    let removed = 0;
+    for (const [key, values] of Object.entries(data)) {
+      if (!Array.isArray(values) || key === 'workspaces') continue;
+      const kept = values.filter((row: { id?: string; clientId?: string | null; userId?: string }) =>
+        !(row.id?.startsWith('sample-') || row.clientId?.startsWith('sample-client-') || row.userId?.startsWith('sample-user-')));
+      removed += values.length - kept.length;
+      data[key] = kept;
+    }
+    console.log('Previous synthetic sample rows removed:', removed);
+  }
   const ids = new Map<string, string>([[seed.workspaces[0].id, workspace.id], ['user-nadia', 'user-nadia']]);
   for (const values of Object.values(seed)) {
     if (Array.isArray(values)) for (const row of values) {
@@ -37,7 +50,7 @@ try {
             row.userId === 'user-nadia' && row.workspaceId === workspace.id && row.clientId === null)) continue;
       const row = remap(source);
       if (target.some((existing: { id: string }) => existing.id === row.id)) continue;
-      if (key === 'clients') { row.name += ' · Demo'; added++; }
+      if (key === 'clients') { row.name += ' · تجريبي'; added++; }
       target.push(row);
     }
   }

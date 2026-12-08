@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { AlertCircle, Filter, Play, RotateCcw } from 'lucide-react';
 import { ApiError, apiFetch } from '../api.ts';
+import { ConsultingScore, useConsultingSummary } from '../consultingSummary.tsx';
 import { Locale, t } from '../i18n.ts';
 import {
   CampaignDrilldownRow,
@@ -50,6 +51,7 @@ interface OverviewScreenProps {
 }
 
 export function OverviewScreen({ clientId, locale, onNavigateToAudits }: OverviewScreenProps) {
+  const consultingSummary = useConsultingSummary();
   const [periodStart, setPeriodStart] = useState(() => defaultPeriod(clientId).start);
   const [periodEnd, setPeriodEnd] = useState(() => defaultPeriod(clientId).end);
   const [definitionId, setDefinitionId] = useState<string>('');
@@ -239,6 +241,28 @@ export function OverviewScreen({ clientId, locale, onNavigateToAudits }: Overvie
           )}
         </div>
       </div>
+
+      {/* Consulting audit for the same client (linked brand) */}
+      <section
+        aria-label={translate("Consulting audit")}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4"
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{translate("Consulting audit")}</p>
+          <div className="mt-1.5">
+            <ConsultingScore entry={consultingSummary?.get(clientId)} showConfidence />
+          </div>
+          {consultingSummary?.get(clientId)?.latestAudit?.title ? (
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">{translate(consultingSummary.get(clientId)!.latestAudit!.title!)}</p>
+          ) : null}
+        </div>
+        <a
+          href={`/consulting/brands/by-client/${encodeURIComponent(clientId)}`}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium border border-slate-300 dark:border-slate-700 rounded-md hover:border-primary hover:text-primary whitespace-nowrap"
+        >
+          {translate("Open consulting audit")}
+        </a>
+      </section>
 
       {/* Filter Bar */}
       <section

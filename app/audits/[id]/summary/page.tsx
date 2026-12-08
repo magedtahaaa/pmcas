@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toBadgeConfidenceLevel, toBadgeRiskLevel } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
+import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 import { buildAuditReportModel } from "@/lib/reports/audit-report";
 import { getAuditReport } from "@/lib/reports/queries";
 
@@ -34,7 +36,8 @@ export default async function AuditSummaryPage({
     notFound();
   }
 
-  const report = buildAuditReportModel(audit);
+  const { t, locale } = await getI18n();
+  const report = buildAuditReportModel(audit, locale);
   const overallRisk = toBadgeRiskLevel(report.overallRiskLevel);
   const overallConfidence = toBadgeConfidenceLevel(report.overallConfidence);
   const isIncomplete = report.scoreSummary.completionPercentage < 100;
@@ -42,28 +45,30 @@ export default async function AuditSummaryPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow={`${audit.brand.name} · ${formatDate(audit.auditDate)}`}
-        title={`${audit.title} Report`}
-        description="Consultant-readable audit summary for score health, risk areas, findings, recommendations, experiments, and next actions."
+        eyebrow={`${audit.brand.name} · ${formatDate(audit.auditDate, locale)}`}
+        title={t("{audit} Report", { audit: t(audit.title) })}
+        description={t(
+          "Consultant-readable audit summary for score health, risk areas, findings, recommendations, experiments, and next actions.",
+        )}
         tone="reports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline">
               <Link href={`/audits/${audit.id}`}>
-                <ArrowLeft className="me-2 h-4 w-4" aria-hidden="true" />
-                Audit Workspace
+                <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                {t("Audit Workspace")}
               </Link>
             </Button>
             <Button asChild variant="outline">
               <Link href={`/exports?auditId=${encodeURIComponent(audit.id)}`}>
                 <Download className="me-2 h-4 w-4" aria-hidden="true" />
-                Export Center
+                {t("Export Center")}
               </Link>
             </Button>
             <Button asChild>
               <Link href={`/audits/${audit.id}/report`}>
                 <FileText className="me-2 h-4 w-4" aria-hidden="true" />
-                Client-ready report
+                {t("Client-ready report")}
               </Link>
             </Button>
             <StatusBadge status="draft" />
@@ -81,9 +86,9 @@ export default async function AuditSummaryPage({
               <FileText className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <CardTitle>Executive summary</CardTitle>
+              <CardTitle>{t("Executive summary")}</CardTitle>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Rule-based summary generated from current audit scores and workflow data.
+                {t("Rule-based summary generated from current audit scores and workflow data.")}
               </p>
             </div>
           </div>
@@ -91,8 +96,10 @@ export default async function AuditSummaryPage({
         <CardContent className="space-y-4">
           {isIncomplete ? (
             <div className="rounded-md border border-amber-400/80 bg-amber-100 p-3 text-sm leading-6 text-amber-950">
-              This audit is {report.scoreSummary.completionPercentage}% complete. Treat score and
-              risk interpretation as directional until remaining criteria are answered.
+              {t(
+                "This audit is {percent}% complete. Treat score and risk interpretation as directional until remaining criteria are answered.",
+                { percent: report.scoreSummary.completionPercentage },
+              )}
             </div>
           ) : null}
           <ul className="space-y-3">
@@ -101,17 +108,17 @@ export default async function AuditSummaryPage({
                 key={summaryItem}
                 className="rounded-md border border-border/80 bg-background/85 p-3 text-sm leading-6 text-foreground"
               >
-                {summaryItem}
+                {t(summaryItem)}
               </li>
             ))}
           </ul>
           {audit.summary ? (
             <div className="rounded-md border border-border/80 bg-background/85 p-4">
               <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                Captured audit summary
+                {t("Captured audit summary")}
               </p>
               <p className="mt-2 break-words text-sm leading-6 text-muted-foreground">
-                {audit.summary}
+                {t(audit.summary)}
               </p>
             </div>
           ) : null}
@@ -120,69 +127,76 @@ export default async function AuditSummaryPage({
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <ReportHealthCard
-          label="Overall score"
+          label={t("Overall score")}
           value={
             report.overallScore !== null ? (
               <ScoreBadge score={report.overallScore} />
             ) : (
-              <Badge variant="neutral">Not scored yet</Badge>
+              <Badge variant="neutral">{t("Not scored yet")}</Badge>
             )
           }
-          helper="Weighted average of scored PMCAS sections."
+          helper={t("Weighted average of scored PMCAS sections.")}
           tone="audits"
         />
         <ReportHealthCard
-          label="Completion"
+          label={t("Completion")}
           value={`${report.scoreSummary.completionPercentage}%`}
-          helper={`${report.scoreSummary.answeredCriteria} of ${report.scoreSummary.totalCriteria} criteria answered.`}
+          helper={t("{answered} of {total} criteria answered.", {
+            answered: report.scoreSummary.answeredCriteria,
+            total: report.scoreSummary.totalCriteria,
+          })}
           tone={isIncomplete ? "findings" : "audits"}
         />
         <ReportHealthCard
-          label="Overall confidence"
+          label={t("Overall confidence")}
           value={
             overallConfidence ? (
               <ConfidenceBadge confidence={overallConfidence} />
             ) : (
-              <Badge variant="neutral">No confidence</Badge>
+              <Badge variant="neutral">{t("No confidence")}</Badge>
             )
           }
-          helper="Confidence reflects the evidence strength behind scored responses."
+          helper={t("Confidence reflects the evidence strength behind scored responses.")}
           tone="neutral"
         />
         <ReportHealthCard
-          label="Scaling readiness"
-          value={audit.scalingReadiness ? "Captured" : "Not captured"}
-          helper={audit.scalingReadiness ?? "Add a scaling readiness note in the audit workspace."}
+          label={t("Scaling readiness")}
+          value={audit.scalingReadiness ? t("Captured") : t("Not captured")}
+          helper={
+            audit.scalingReadiness
+              ? t(audit.scalingReadiness)
+              : t("Add a scaling readiness note in the audit workspace.")
+          }
           tone={audit.scalingReadiness ? "recommendations" : "neutral"}
         />
         <ReportHealthCard
-          label="Findings"
+          label={t("Findings")}
           value={audit.findings.length}
-          helper={`${report.criticalOrHighFindings.length} critical/high findings.`}
+          helper={t("Critical/high findings: {count}", { count: report.criticalOrHighFindings.length })}
           tone="findings"
         />
         <ReportHealthCard
-          label="Recommendations"
+          label={t("Recommendations")}
           value={audit.recommendations.length}
-          helper="Action items tied to audit findings."
+          helper={t("Action items tied to audit findings.")}
           tone="recommendations"
         />
         <ReportHealthCard
-          label="Experiments"
+          label={t("Experiments")}
           value={audit.experiments.length}
-          helper="Prioritized tests and operational actions."
+          helper={t("Prioritized tests and operational actions.")}
           tone="experiments"
         />
         <ReportHealthCard
-          label="Risk level"
+          label={t("Risk level")}
           value={
             overallRisk ? (
               <RiskBadge risk={overallRisk} />
             ) : (
-              <Badge variant="neutral">No risk yet</Badge>
+              <Badge variant="neutral">{t("No risk yet")}</Badge>
             )
           }
-          helper="Derived from the current overall audit score."
+          helper={t("Derived from the current overall audit score.")}
           tone="audits"
         />
       </section>
@@ -191,10 +205,11 @@ export default async function AuditSummaryPage({
 
       <Card className="border-s-4 border-s-red-600 border-red-300/80 bg-red-50/75">
         <CardHeader>
-          <CardTitle>Highest-risk sections</CardTitle>
+          <CardTitle>{t("Highest-risk sections")}</CardTitle>
           <p className="text-sm leading-6 text-muted-foreground">
-            Sections sorted by PMCAS risk level using the same score summary as the workspace and
-            exports.
+            {t(
+              "Sections sorted by PMCAS risk level using the same score summary as the workspace and exports.",
+            )}
           </p>
         </CardHeader>
         <CardContent>
@@ -214,17 +229,19 @@ export default async function AuditSummaryPage({
                           href={`/audits/${audit.id}#section-${section.sectionId}`}
                           className="block break-words text-sm font-semibold leading-6 hover:text-primary"
                         >
-                          {section.sectionName}
+                          {t(section.sectionName)}
                         </Link>
                         <p className="text-sm leading-6 text-muted-foreground">
-                          {getRiskReason(section.riskLevel)}
+                          {getRiskReason(section.riskLevel, t)}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
                         {section.score !== null ? <ScoreBadge score={section.score} /> : null}
                         {risk ? <RiskBadge risk={risk} /> : null}
                         <Badge variant="outline">
-                          {section.answeredCriteria}/{section.totalCriteria} answered
+                          {t("Answered: {count}", {
+                            count: `\u2066${section.answeredCriteria}/${section.totalCriteria}\u2069`,
+                          })}
                         </Badge>
                       </div>
                     </div>
@@ -234,9 +251,9 @@ export default async function AuditSummaryPage({
             </div>
           ) : (
             <div className="rounded-md border border-dashed bg-background/70 p-6 text-center">
-              <p className="text-sm font-medium">No highest-risk sections yet</p>
+              <p className="text-sm font-medium">{t("No highest-risk sections yet")}</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Risk areas will appear after criteria responses are scored.
+                {t("Risk areas will appear after criteria responses are scored.")}
               </p>
             </div>
           )}
@@ -251,30 +268,30 @@ export default async function AuditSummaryPage({
 
       <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
         <CardHeader>
-          <CardTitle>Suggested next action</CardTitle>
+          <CardTitle>{t("Suggested next action")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="space-y-3">
             <p className="text-sm leading-6 text-muted-foreground">
-              Review critical findings, prioritize the top recommendations, confirm which
-              experiments should move forward, then download the Full Audit Workbook for review or
-              sharing.
+              {t(
+                "Review critical findings, prioritize the top recommendations, confirm which experiments should move forward, then download the Full Audit Workbook for review or sharing.",
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Badge variant="warning">Review critical findings</Badge>
-              <Badge variant="success">Prioritize recommendations</Badge>
-              <Badge variant="outline">Prepare workbook output</Badge>
+              <Badge variant="warning">{t("Review critical findings")}</Badge>
+              <Badge variant="success">{t("Prioritize recommendations")}</Badge>
+              <Badge variant="outline">{t("Prepare workbook output")}</Badge>
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
             <Button asChild>
               <Link href={`/exports?auditId=${encodeURIComponent(audit.id)}`}>
-                Download workbook
-                <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                {t("Download workbook")}
+                <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/audits/${audit.id}`}>Back to workspace</Link>
+              <Link href={`/audits/${audit.id}`}>{t("Back to workspace")}</Link>
             </Button>
           </div>
         </CardContent>
@@ -283,17 +300,17 @@ export default async function AuditSummaryPage({
   );
 }
 
-function getRiskReason(riskLevel: string | null) {
+function getRiskReason(riskLevel: string | null, t: Translate) {
   switch (riskLevel) {
     case "CRITICAL_GAP":
-      return "This area is likely blocking reliable scaling decisions and should be reviewed first.";
+      return t("This area is likely blocking reliable scaling decisions and should be reviewed first.");
     case "RISK_AREA":
-      return "This area may be creating material friction or unreliable performance interpretation.";
+      return t("This area may be creating material friction or unreliable performance interpretation.");
     case "NEEDS_IMPROVEMENT":
-      return "This area has gaps that should be addressed before it is treated as stable.";
+      return t("This area has gaps that should be addressed before it is treated as stable.");
     case "STRONG":
-      return "This area appears comparatively stable, but it remains part of the risk ordering.";
+      return t("This area appears comparatively stable, but it remains part of the risk ordering.");
     default:
-      return "This section needs more scored responses before risk can be interpreted.";
+      return t("This section needs more scored responses before risk can be interpreted.");
   }
 }

@@ -29,11 +29,12 @@ import {
   findingStatusOptions,
 } from "@/lib/findings/constants";
 import { getFindingsWorkflowData, parseFindingFilters } from "@/lib/findings/queries";
+import { getI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-function formatCount(value: number) {
-  return new Intl.NumberFormat("en-US").format(value);
+function formatCount(value: number, intl: string) {
+  return new Intl.NumberFormat(intl).format(value);
 }
 
 export default async function FindingsPage({
@@ -41,60 +42,75 @@ export default async function FindingsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale, intl } = await getI18n();
   const filters = parseFindingFilters(await searchParams);
   const { findings, counts, filterBrands } = await getFindingsWorkflowData(filters);
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Findings"
-        description="Review, filter, and update findings across brands and audits while keeping consultant judgment in control."
+        title={t("Findings")}
+        description={t(
+          "Review, filter, and update findings across brands and audits while keeping consultant judgment in control.",
+        )}
         tone="findings"
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <FindingCounter icon={FileText} label="Total findings" value={counts.total} />
-        <FindingCounter icon={Activity} label="Draft" value={counts.draft} />
-        <FindingCounter icon={CheckCircle2} label="Accepted" value={counts.accepted} />
-        <FindingCounter icon={PencilLine} label="Edited" value={counts.edited} />
-        <FindingCounter icon={XCircle} label="Dismissed" value={counts.dismissed} />
+        <FindingCounter
+          icon={FileText}
+          label={t("Total findings")}
+          value={formatCount(counts.total, intl)}
+        />
+        <FindingCounter icon={Activity} label={t("Draft")} value={formatCount(counts.draft, intl)} />
+        <FindingCounter
+          icon={CheckCircle2}
+          label={t("Accepted")}
+          value={formatCount(counts.accepted, intl)}
+        />
+        <FindingCounter icon={PencilLine} label={t("Edited")} value={formatCount(counts.edited, intl)} />
+        <FindingCounter
+          icon={XCircle}
+          label={t("Dismissed")}
+          value={formatCount(counts.dismissed, intl)}
+        />
       </section>
 
       <Card className="border-copper-300/85 bg-copper-50/80">
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle>{t("Filters")}</CardTitle>
         </CardHeader>
         <CardContent>
           <WorkflowFilterBar action="/findings">
             <WorkflowFilterSelect label="Status" name="status" value={filters.status}>
-              <option value="">All statuses</option>
+              <option value="">{t("All statuses")}</option>
               {findingStatusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterSelect label="Severity" name="severity" value={filters.severity}>
-              <option value="">All severities</option>
+              <option value="">{t("All severities")}</option>
               {findingSeverityOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterSelect label="Confidence" name="confidence" value={filters.confidence}>
-              <option value="">All confidence levels</option>
+              <option value="">{t("All confidence levels")}</option>
               {findingConfidenceOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterSelect label="Brand" name="brandId" value={filters.brandId}>
-              <option value="">All brands</option>
+              <option value="">{t("All brands")}</option>
               {filterBrands.map((brand) => (
                 <option key={brand.id} value={brand.id}>
                   {brand.name}
@@ -108,20 +124,20 @@ export default async function FindingsPage({
               value={filters.sectionKey}
               className="basis-full md:basis-[28rem] md:flex-[2_1_28rem]"
             >
-              <option value="">All sections</option>
+              <option value="">{t("All sections")}</option>
               {auditSectionOptions.map((section) => (
                 <option key={section.value} value={section.value}>
-                  {section.label}
+                  {t(section.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterActions>
               <Button type="submit" className="min-w-24 flex-1">
-                Apply
+                {t("Apply")}
               </Button>
               <Button asChild variant="outline" className="min-w-24 flex-1">
-                <Link href="/findings">Clear</Link>
+                <Link href="/findings">{t("Clear")}</Link>
               </Button>
             </WorkflowFilterActions>
           </WorkflowFilterBar>
@@ -130,7 +146,7 @@ export default async function FindingsPage({
 
       <Card className="border-copper-300/85 bg-copper-50/80">
         <CardHeader>
-          <CardTitle>Findings workflow</CardTitle>
+          <CardTitle>{t("Findings workflow")}</CardTitle>
         </CardHeader>
         <CardContent>
           {findings.length > 0 ? (
@@ -142,9 +158,9 @@ export default async function FindingsPage({
                 return (
                   <WorkflowItemCard
                     key={finding.id}
-                    title={finding.title}
+                    title={t(finding.title)}
                     href={`/findings/${finding.id}`}
-                    description={finding.description}
+                    description={t(finding.description)}
                     tone="findings"
                     badges={
                       <>
@@ -165,19 +181,19 @@ export default async function FindingsPage({
                       </WorkflowMetaItem>
                       <WorkflowMetaItem label="Audit">
                         <Link href={`/audits/${finding.audit.id}`} className="hover:text-primary">
-                          {finding.audit.title}
+                          {t(finding.audit.title)}
                         </Link>
                         <span className="block text-xs text-muted-foreground">
-                          {formatDate(finding.audit.auditDate)}
+                          {formatDate(finding.audit.auditDate, locale)}
                         </span>
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Section">{finding.sectionName}</WorkflowMetaItem>
+                      <WorkflowMetaItem label="Section">{t(finding.sectionName)}</WorkflowMetaItem>
                       <WorkflowMetaItem label="Status">
-                        {status ? <StatusBadge status={status} /> : "Not set"}
+                        {status ? <StatusBadge status={status} /> : t("Not set")}
                       </WorkflowMetaItem>
                     </WorkflowMetaGrid>
                     <WorkflowSnippet label="Business impact">
-                      {finding.businessImpact}
+                      {t(finding.businessImpact)}
                     </WorkflowSnippet>
                   </WorkflowItemCard>
                 );
@@ -185,9 +201,11 @@ export default async function FindingsPage({
             </WorkflowList>
           ) : (
             <EmptyState
-              title="No findings match this view"
-              description="No findings are available for the current filters. Use Clear in the filters card to reset the list."
-              actionLabel="Clear filters"
+              title={t("No findings match this view")}
+              description={t(
+                "No findings are available for the current filters. Use Clear in the filters card to reset the list.",
+              )}
+              actionLabel={t("Clear filters")}
               actionHref="/findings"
               tone="findings"
             />
@@ -205,7 +223,7 @@ function FindingCounter({
 }: {
   icon: typeof FileText;
   label: string;
-  value: number;
+  value: string;
 }) {
   return (
     <Card className="border-copper-300/85 bg-copper-50/80 transition-colors hover:border-copper-500/70">
@@ -215,7 +233,7 @@ function FindingCounter({
         </div>
         <div>
           <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="text-2xl font-semibold tracking-normal">{formatCount(value)}</p>
+          <p className="text-2xl font-semibold tracking-normal">{value}</p>
         </div>
       </CardContent>
     </Card>

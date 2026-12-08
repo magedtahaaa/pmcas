@@ -13,6 +13,7 @@ import {
   WorkflowSnippet,
 } from "@/components/workflow/workflow-list-card";
 import { formatAuditEnum, toWorkflowStatus } from "@/lib/audits/format";
+import { getI18n } from "@/lib/i18n/server";
 
 export type TopRecommendationItem = {
   id: string;
@@ -30,17 +31,19 @@ export type TopRecommendationItem = {
   };
 };
 
-export function TopRecommendationsPreview({
+export async function TopRecommendationsPreview({
   recommendations,
 }: {
   recommendations: TopRecommendationItem[];
 }) {
+  const { t } = await getI18n();
+
   return (
     <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
       <CardHeader>
-        <CardTitle>Top recommendations</CardTitle>
+        <CardTitle>{t("Top recommendations")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          Highest-priority action items tied to the audit findings.
+          {t("Highest-priority action items tied to the audit findings.")}
         </p>
       </CardHeader>
       <CardContent>
@@ -61,47 +64,49 @@ export function TopRecommendationsPreview({
                           href={`/recommendations/${recommendation.id}`}
                           className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                         >
-                          {recommendation.title}
+                          {t(recommendation.title)}
                         </Link>
                         <p className="line-clamp-2 break-words text-xs leading-5 text-muted-foreground">
-                          Related finding: {recommendation.finding.title}
+                          {t("Related finding: {title}", { title: t(recommendation.finding.title) })}
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <RecommendationPriorityBadge priority={recommendation.priority} />
                           <Badge variant="neutral">
-                            Owner: {formatAuditEnum(recommendation.suggestedOwner)}
+                            {t("Owner: {owner}", {
+                              owner: t(formatAuditEnum(recommendation.suggestedOwner)),
+                            })}
                           </Badge>
                           {status ? <StatusBadge status={status} /> : null}
                         </div>
                       </div>
 
                       <WorkflowMetaGrid className="sm:grid-cols-2 xl:grid-cols-4">
-                        <WorkflowMetaItem label="Section">
-                          {formatAuditEnum(recommendation.finding.sectionKey)}
+                        <WorkflowMetaItem label={t("Section")}>
+                          {t(formatAuditEnum(recommendation.finding.sectionKey))}
                         </WorkflowMetaItem>
-                        <WorkflowMetaItem label="Effort">
+                        <WorkflowMetaItem label={t("Effort")}>
                           {recommendation.effort}
                         </WorkflowMetaItem>
-                        <WorkflowMetaItem label="Priority">
+                        <WorkflowMetaItem label={t("Priority")}>
                           <RecommendationPriorityBadge priority={recommendation.priority} />
                         </WorkflowMetaItem>
-                        <WorkflowMetaItem label="Status">
-                          {status ? <StatusBadge status={status} /> : "Not set"}
+                        <WorkflowMetaItem label={t("Status")}>
+                          {status ? <StatusBadge status={status} /> : t("Not set")}
                         </WorkflowMetaItem>
                       </WorkflowMetaGrid>
 
-                      <WorkflowSnippet label="Expected impact">
-                        {recommendation.expectedImpact}
+                      <WorkflowSnippet label={t("Expected impact")}>
+                        {t(recommendation.expectedImpact)}
                       </WorkflowSnippet>
-                      <WorkflowSnippet label="Rationale">
-                        {recommendation.rationale}
+                      <WorkflowSnippet label={t("Rationale")}>
+                        {t(recommendation.rationale)}
                       </WorkflowSnippet>
                     </div>
 
                     <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
                       <Link href={`/recommendations/${recommendation.id}`}>
-                        Open recommendation
-                        <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                        {t("Open recommendation")}
+                        <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                       </Link>
                     </Button>
                   </div>
@@ -111,8 +116,8 @@ export function TopRecommendationsPreview({
           </WorkflowList>
         ) : (
           <EmptyReportState
-            title="No recommendations created yet"
-            description="Recommendations will appear after audit findings are translated into action items."
+            title={t("No recommendations created yet")}
+            description={t("Recommendations will appear after audit findings are translated into action items.")}
           />
         )}
       </CardContent>

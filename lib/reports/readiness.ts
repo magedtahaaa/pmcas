@@ -1,3 +1,5 @@
+import type { Locale } from "@/lib/i18n/config";
+import { translate } from "@/lib/i18n/translate";
 import type { ScoringConfidenceLevel, ScoringRiskLevel } from "@/lib/scoring";
 
 /** Minimum share of answered criteria before any positive readiness signal is shown. */
@@ -29,25 +31,33 @@ function formatLabel(value: string) {
  * only once enough of the audit is answered, and "Ready to Scale" needs strong, well-covered,
  * non-low-confidence evidence.
  */
-export function getScalingReadiness({
-  overallRiskLevel,
-  overallScore,
-  overallConfidence,
-  completionPercentage,
-  scalingReadiness,
-}: {
-  overallRiskLevel: ScoringRiskLevel | string | null;
-  overallScore: number | null;
-  overallConfidence: ScoringConfidenceLevel | string | null;
-  completionPercentage: number;
-  scalingReadiness: string | null;
-}): ReadinessSignal {
+export function getScalingReadiness(
+  {
+    overallRiskLevel,
+    overallScore,
+    overallConfidence,
+    completionPercentage,
+    scalingReadiness,
+  }: {
+    overallRiskLevel: ScoringRiskLevel | string | null;
+    overallScore: number | null;
+    overallConfidence: ScoringConfidenceLevel | string | null;
+    completionPercentage: number;
+    scalingReadiness: string | null;
+  },
+  locale: Locale = "en",
+): ReadinessSignal {
+  // English output is unchanged for existing callers; Arabic uses the same keys via the dictionary.
+  const tr = (text: string, vars?: Record<string, string | number>) => translate(locale, text, vars);
   const captured = scalingReadiness?.trim();
 
   if (captured && !GENERIC_CAPTURED_VALUES.includes(captured.toUpperCase())) {
     const normalized = captured.toUpperCase().replace(/\s+/g, "_");
-    const label = formatLabel(captured);
-    const reason = "Readiness entered by the consultant.";
+    // Consultant text is shown as written unless it matches a known readiness label.
+    // In Arabic, match the note as written first (the content dictionary keys raw text).
+    const translatedAsWritten = locale === "en" ? captured : tr(captured);
+    const label = translatedAsWritten !== captured ? translatedAsWritten : tr(formatLabel(captured));
+    const reason = tr("Readiness entered by the consultant.");
 
     if (normalized.includes("BLOCK") || normalized.includes("NOT_READY") || normalized.includes("NOT_TO_SCALE")) {
       return { label, tone: "findings", variant: "danger", reason, source: "consultant" };
@@ -60,43 +70,56 @@ export function getScalingReadiness({
 
   if (overallScore === null) {
     return {
-      label: "Readiness Not Assessed",
+      label: tr("Readiness Not Assessed"),
       tone: "neutral",
       variant: "neutral",
-      reason: "No criteria have been scored yet.",
+      reason: tr("No criteria have been scored yet."),
       source: "calculated",
     };
   }
 
-  const coverage = `${completionPercentage}% of criteria answered`;
+  const coverage = tr("{percent}% of criteria answered", { percent: completionPercentage });
 
   if (overallRiskLevel === "CRITICAL_GAP" || overallScore < 40) {
-    return { label: "Scaling Blocked", tone: "findings", variant: "danger", reason: `Critical gap in the scored criteria (${coverage}).`, source: "calculated" };
+    return { label: tr("Scaling Blocked"), tone: "findings", variant: "danger", reason: tr("Critical gap in the scored criteria ({coverage}).", { coverage }), source: "calculated" };
   }
 
   if (overallRiskLevel === "RISK_AREA" || overallScore < 60) {
-    return { label: "Needs Intervention", tone: "findings", variant: "warning", reason: `Risk area in the scored criteria (${coverage}).`, source: "calculated" };
+    return { label: tr("Needs Intervention"), tone: "findings", variant: "warning", reason: tr("Risk area in the scored criteria ({coverage}).", { coverage }), source: "calculated" };
   }
 
   if (completionPercentage < READINESS_MIN_COMPLETION) {
     return {
-      label: "Readiness Not Assessed",
+      label: tr("Readiness Not Assessed"),
       tone: "neutral",
       variant: "neutral",
-      reason: `Only ${coverage}; at least ${READINESS_MIN_COMPLETION}% is needed before a positive readiness signal.`,
+      reason: tr("Only {coverage}; at least {minimum}% is needed before a positive readiness signal.", {
+        coverage,
+        minimum: READINESS_MIN_COMPLETION,
+      }),
       source: "calculated",
     };
   }
 
   if (overallRiskLevel === "STRONG" || overallScore >= 80) {
     if (completionPercentage >= READY_TO_SCALE_MIN_COMPLETION && overallConfidence !== "LOW") {
-      return { label: "Ready to Scale", tone: "recommendations", variant: "success", reason: `Strong score with ${coverage} and ${String(overallConfidence ?? "unknown").toLowerCase()} confidence.`, source: "calculated" };
+      const confidence = String(overallConfidence ?? "unknown").toLowerCase();
+      return {
+        label: tr("Ready to Scale"),
+        tone: "recommendations",
+        variant: "success",
+        reason: tr("Strong score with {coverage} and {confidence} confidence.", {
+          coverage,
+          confidence: locale === "en" ? confidence : tr(confidence.charAt(0).toUpperCase() + confidence.slice(1)),
+        }),
+        source: "calculated",
+      };
     }
     const missing = completionPercentage < READY_TO_SCALE_MIN_COMPLETION
-      ? `only ${coverage} (needs ${READY_TO_SCALE_MIN_COMPLETION}%)`
-      : "confidence is low";
-    return { label: "Ready With Caution", tone: "audits", variant: "warning", reason: `Strong score, but ${missing}.`, source: "calculated" };
+      ? tr("only {coverage} (needs {minimum}%)", { coverage, minimum: READY_TO_SCALE_MIN_COMPLETION })
+      : tr("confidence is low");
+    return { label: tr("Ready With Caution"), tone: "audits", variant: "warning", reason: tr("Strong score, but {missing}.", { missing }), source: "calculated" };
   }
 
-  return { label: "Ready With Caution", tone: "audits", variant: "warning", reason: `Needs improvement in the scored criteria (${coverage}).`, source: "calculated" };
+  return { label: tr("Ready With Caution"), tone: "audits", variant: "warning", reason: tr("Needs improvement in the scored criteria ({coverage}).", { coverage }), source: "calculated" };
 }

@@ -7,6 +7,9 @@ import {
   toBadgeConfidenceLevel,
   toWorkflowStatus,
 } from "@/lib/audits/format";
+import { getAuditSectionName } from "@/lib/findings/constants";
+import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 import { ConfidenceBadge } from "@/components/layout/confidence-badge";
 import { StatusBadge } from "@/components/layout/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +36,7 @@ export type RecommendationPreviewItem = {
   };
 };
 
-function PriorityBadge({ priority }: { priority: string }) {
+function PriorityBadge({ priority, t }: { priority: string; t: Translate }) {
   const variant =
     priority === "CRITICAL" ? "danger" : priority === "LOW" ? "neutral" : "warning";
   const className =
@@ -41,12 +44,12 @@ function PriorityBadge({ priority }: { priority: string }) {
 
   return (
     <Badge variant={variant} className={className}>
-      {formatAuditEnum(priority)}
+      {t(formatAuditEnum(priority))}
     </Badge>
   );
 }
 
-export function RecommendationsPreview({
+export async function RecommendationsPreview({
   recommendations,
   embedded = false,
   emptyAction,
@@ -55,6 +58,7 @@ export function RecommendationsPreview({
   embedded?: boolean;
   emptyAction?: ReactNode;
 }) {
+  const { t } = await getI18n();
   const content = (
     <CardContent className={embedded ? "p-0" : undefined}>
       {recommendations.length > 0 ? (
@@ -75,42 +79,42 @@ export function RecommendationsPreview({
                         href={`/recommendations/${recommendation.id}`}
                         className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                       >
-                        {recommendation.title}
+                        {t(recommendation.title)}
                       </Link>
                       <p className="line-clamp-2 break-words text-xs leading-5 text-muted-foreground">
-                        From: {recommendation.finding.title}
+                        {t("From: {title}", { title: t(recommendation.finding.title) })}
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        <PriorityBadge priority={recommendation.priority} />
+                        <PriorityBadge priority={recommendation.priority} t={t} />
                         {confidence ? <ConfidenceBadge confidence={confidence} /> : null}
                         {status ? <StatusBadge status={status} /> : null}
                       </div>
                     </div>
 
                     <WorkflowMetaGrid className="sm:grid-cols-2 xl:grid-cols-4">
-                      <WorkflowMetaItem label="Section">
-                        {formatAuditEnum(recommendation.finding.sectionKey)}
+                      <WorkflowMetaItem label={t("Section")}>
+                        {t(getAuditSectionName(recommendation.finding.sectionKey))}
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Owner">
-                        {formatAuditEnum(recommendation.suggestedOwner)}
+                      <WorkflowMetaItem label={t("Owner")}>
+                        {t(formatAuditEnum(recommendation.suggestedOwner))}
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Priority">
-                        <PriorityBadge priority={recommendation.priority} />
+                      <WorkflowMetaItem label={t("Priority")}>
+                        <PriorityBadge priority={recommendation.priority} t={t} />
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Status">
-                        {status ? <StatusBadge status={status} /> : "Not set"}
+                      <WorkflowMetaItem label={t("Status")}>
+                        {status ? <StatusBadge status={status} /> : t("Not set")}
                       </WorkflowMetaItem>
                     </WorkflowMetaGrid>
 
-                    <WorkflowSnippet label="Expected impact">
-                      {recommendation.expectedImpact}
+                    <WorkflowSnippet label={t("Expected impact")}>
+                      {t(recommendation.expectedImpact)}
                     </WorkflowSnippet>
                   </div>
 
                   <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
                     <Link href={`/recommendations/${recommendation.id}`}>
-                      Open recommendation
-                      <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                      {t("Open recommendation")}
+                      <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
                   </Button>
                 </div>
@@ -121,9 +125,9 @@ export function RecommendationsPreview({
       ) : (
         <div className="flex min-h-40 flex-col items-center justify-center rounded-md border border-dashed bg-muted/10 p-6 text-center">
           <ClipboardCheck className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium">No recommendations yet</p>
+          <p className="text-sm font-medium">{t("No recommendations yet")}</p>
           <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-            Recommendations tied to audit findings will appear here when available.
+            {t("Recommendations tied to audit findings will appear here when available.")}
           </p>
           {emptyAction ? <div className="mt-4">{emptyAction}</div> : null}
         </div>
@@ -138,9 +142,9 @@ export function RecommendationsPreview({
   return (
     <Card>
       <CardHeader className="gap-1">
-        <CardTitle>Recommendations</CardTitle>
+        <CardTitle>{t("Recommendations")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          Action items tied to audit findings and ready for consultant review.
+          {t("Action items tied to audit findings and ready for consultant review.")}
         </p>
       </CardHeader>
       {content}

@@ -1,4 +1,7 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n/client";
 import type { ConfidenceLevel } from "@/types/audit";
 
 const confidenceConfig = {
@@ -8,7 +11,8 @@ const confidenceConfig = {
 } as const;
 
 export function ConfidenceBadge({ confidence }: { confidence: ConfidenceLevel }) {
+  const { t } = useI18n();
   const config = confidenceConfig[confidence];
 
-  return <Badge variant={config.variant}>{config.label}</Badge>;
+  return <Badge variant={config.variant}>{t(config.label)}</Badge>;
 }

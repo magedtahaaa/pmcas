@@ -24,7 +24,7 @@ try {
       { stdio: [backup.fd, 'pipe', 'pipe'] });
   } finally { await backup.close(); }
   const query = `SELECT id, md5(state::text) FROM "WorkbenchState"
-    WHERE id IN ('local-v1','demo-v1') ORDER BY id`;
+    WHERE id IN ('local-v1','demo-v1','demo-v2','demo-v3') ORDER BY id`;
   const restored = compose(['psql', '-U', 'pmcas_user', '-d', temporaryDatabase, '-Atc', query]);
   const current = compose(['psql', '-U', 'pmcas_user', '-d', 'pmcas', '-Atc', query]);
   if (!restored.trim()) throw new Error('The backup contains no expected Workbench namespaces.');

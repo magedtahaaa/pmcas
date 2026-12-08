@@ -6,7 +6,9 @@ Original PMCAS code and documentation are MIT licensed by Maged Taha. Upstream s
 
 The seven primitives in `components/ui/` follow shadcn/ui patterns. The recovered archive does not establish an exact upstream revision. The shadcn MIT attribution is retained in [LICENSES/shadcn-MIT.txt](LICENSES/shadcn-MIT.txt), using the upstream notice published at https://github.com/shadcn-ui/ui/blob/main/LICENSE.md (reviewed 24 October 2026). Keep this attribution with those primitives.
 
-No third-party fonts, photos or client assets are included in this source candidate. The seed brand is fictional.
+No third-party photos or client assets are included in this source candidate. The seed brand is fictional.
+
+The Workbench interface uses the Readex Pro typeface (Arabic and Latin), installed from the `@fontsource-variable/readex-pro` package (5.3.1) and bundled into the Workbench build. Readex Pro is © 2019 The Readex Pro Project Authors and licensed under the SIL Open Font License 1.1; the license is preserved in [LICENSES/dependencies/_fontsource-variable_readex-pro_5.3.1/LICENSE](LICENSES/dependencies/_fontsource-variable_readex-pro_5.3.1/LICENSE). The font is not sold on its own and keeps its reserved name.
 
 ## Dependencies
 

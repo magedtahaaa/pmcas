@@ -1,7 +1,11 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { withBasePath } from "@/lib/routing";
 
 export function WorkflowFilterBar({
   action,
@@ -13,7 +17,7 @@ export function WorkflowFilterBar({
   className?: string;
 }) {
   return (
-    <form action={action} className={cn("flex flex-wrap items-end gap-4", className)}>
+    <form action={withBasePath(action)} className={cn("flex flex-wrap items-end gap-4", className)}>
       {children}
     </form>
   );
@@ -32,9 +36,11 @@ export function WorkflowFilterSelect({
   children: ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
+
   return (
     <label className={cn("min-w-52 flex-1 basis-52 space-y-2", className)}>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="text-sm font-medium text-foreground">{t(label)}</span>
       <span className="relative block min-w-0">
         <select
           name={name}

@@ -13,6 +13,7 @@ import {
   WorkflowSnippet,
 } from "@/components/workflow/workflow-list-card";
 import { formatDate } from "@/lib/brands/format";
+import { getI18n } from "@/lib/i18n/server";
 
 export type ExperimentRoadmapItem = {
   id: string;
@@ -36,17 +37,19 @@ export type ExperimentRoadmapItem = {
   } | null;
 };
 
-export function ExperimentRoadmapPreview({
+export async function ExperimentRoadmapPreview({
   experiments,
 }: {
   experiments: ExperimentRoadmapItem[];
 }) {
+  const { t, locale } = await getI18n();
+
   return (
     <Card className="border-s-4 border-s-slate-600 border-slate-300/85 bg-slate-50/80">
       <CardHeader>
-        <CardTitle>Experiment roadmap preview</CardTitle>
+        <CardTitle>{t("Experiment roadmap preview")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          Highest-priority experiments connected to recommendations and learning next steps.
+          {t("Highest-priority experiments connected to recommendations and learning next steps.")}
         </p>
       </CardHeader>
       <CardContent>
@@ -64,51 +67,58 @@ export function ExperimentRoadmapPreview({
                         href={`/experiments/${experiment.id}`}
                         className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                       >
-                        {experiment.hypothesis}
+                        {t(experiment.hypothesis)}
                       </Link>
                       {experiment.recommendation ? (
                         <p className="line-clamp-2 break-words text-xs leading-5 text-muted-foreground">
-                          Related recommendation: {experiment.recommendation.title}
+                          {t("Related recommendation: {title}", {
+                            title: t(experiment.recommendation.title),
+                          })}
                         </p>
                       ) : null}
                       <div className="flex flex-wrap gap-2">
-                        <ExperimentScoreBadge label="Impact" value={experiment.impact} />
-                        <ExperimentScoreBadge label="Confidence" value={experiment.confidenceScore} />
-                        <ExperimentScoreBadge label="Effort" value={experiment.effort} />
-                        <Badge variant="outline">Priority: {experiment.priorityScore}</Badge>
+                        <ExperimentScoreBadge label={t("Impact")} value={experiment.impact} />
+                        <ExperimentScoreBadge label={t("Confidence")} value={experiment.confidenceScore} />
+                        <ExperimentScoreBadge label={t("Effort")} value={experiment.effort} />
+                        <Badge variant="outline">
+                          {t("Priority: {score}", { score: experiment.priorityScore })}
+                        </Badge>
                         <ExperimentStatusBadge status={experiment.status} />
                       </div>
                     </div>
 
                     <WorkflowMetaGrid className="sm:grid-cols-2 xl:grid-cols-4">
-                      <WorkflowMetaItem label="Funnel stage">
-                        {experiment.funnelStage}
+                      <WorkflowMetaItem label={t("Funnel stage")}>
+                        {t(experiment.funnelStage)}
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Primary metric">
-                        {experiment.primaryMetric}
+                      <WorkflowMetaItem label={t("Primary metric")}>
+                        {t(experiment.primaryMetric)}
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Secondary metric">
-                        {experiment.secondaryMetric ?? "Not set"}
+                      <WorkflowMetaItem label={t("Secondary metric")}>
+                        {t(experiment.secondaryMetric ?? "Not set")}
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Deadline">
-                        {experiment.deadline ? formatDate(experiment.deadline) : "Not set"}
+                      <WorkflowMetaItem label={t("Deadline")}>
+                        {formatDate(experiment.deadline, locale)}
                       </WorkflowMetaItem>
                     </WorkflowMetaGrid>
 
-                    <WorkflowSnippet label="Proposed change">
-                      {experiment.proposedChange}
+                    <WorkflowSnippet label={t("Proposed change")}>
+                      {t(experiment.proposedChange)}
                     </WorkflowSnippet>
                     {experiment.result || experiment.learning ? (
-                      <WorkflowSnippet label="Result / learning">
-                        {[experiment.result, experiment.learning].filter(Boolean).join(" ")}
+                      <WorkflowSnippet label={t("Result / learning")}>
+                        {[experiment.result, experiment.learning]
+                          .filter((value): value is string => Boolean(value))
+                          .map((value) => t(value))
+                          .join(" ")}
                       </WorkflowSnippet>
                     ) : null}
                   </div>
 
                   <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
                     <Link href={`/experiments/${experiment.id}`}>
-                      Open experiment
-                      <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                      {t("Open experiment")}
+                      <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
                   </Button>
                 </div>
@@ -117,8 +127,8 @@ export function ExperimentRoadmapPreview({
           </WorkflowList>
         ) : (
           <EmptyReportState
-            title="No experiments created yet"
-            description="Experiments will appear after accepted recommendations are prioritized for testing."
+            title={t("No experiments created yet")}
+            description={t("Experiments will appear after accepted recommendations are prioritized for testing.")}
           />
         )}
       </CardContent>

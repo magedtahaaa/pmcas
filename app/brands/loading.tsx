@@ -1,18 +1,21 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getI18n } from "@/lib/i18n/server";
 
-export default function BrandsLoading() {
+export default async function BrandsLoading() {
+  const { t } = await getI18n();
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Brands"
-        description="Loading client profiles and business context."
+        title={t("Brands")}
+        description={t("Loading client profiles and business context.")}
         tone="brands"
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>Client profiles</CardTitle>
+          <CardTitle>{t("Client profiles")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">

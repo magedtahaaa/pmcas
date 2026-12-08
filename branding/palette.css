@@ -8,18 +8,23 @@
   --pmcas-paper: #f6f8f7;
   --pmcas-white: #ffffff;
 
-  /* Neutral surfaces and legible text in the two app themes. */
+  /* Night-tinted neutrals: near-black petrol at the dark end, paper at the light end. */
   --pmcas-neutral-50: var(--pmcas-paper);
-  --pmcas-neutral-100: #edf3f1;
-  --pmcas-neutral-200: #dbe6e2;
-  --pmcas-neutral-300: #c7d6d2;
-  --pmcas-neutral-400: #a7bdb8;
-  --pmcas-neutral-500: #526966;
-  --pmcas-neutral-600: #405a57;
-  --pmcas-neutral-700: #354e50;
-  --pmcas-neutral-800: #243e44;
-  --pmcas-neutral-900: var(--pmcas-petrol);
-  --pmcas-neutral-950: #0d1e23;
+  --pmcas-neutral-100: #edf2f1;
+  --pmcas-neutral-200: #dde5e3;
+  --pmcas-neutral-300: #c3cecb;
+  --pmcas-neutral-400: #9aa9a7;
+  --pmcas-neutral-500: #5c6e6e;
+  --pmcas-neutral-600: #475a5b;
+  --pmcas-neutral-700: #2a3a3f;
+  --pmcas-neutral-800: #1a272b;
+  --pmcas-neutral-900: #0e1619;
+  --pmcas-neutral-950: #070b0d;
+
+  /* Ember: the single accent, brand copper brightened for dark surfaces. */
+  --pmcas-ember: #f07a32;
+  --pmcas-ember-bright: #ff9550;
+  --pmcas-ember-deep: #b4501a;
 
   --pmcas-teal-50: #eff7f5;
   --pmcas-teal-100: #e0eeeb;
@@ -45,43 +50,59 @@
   --pmcas-copper-900: #64301c;
   --pmcas-copper-950: #482111;
 
+  /* Light theme (opt-in). */
   --pmcas-canvas: var(--pmcas-paper);
   --pmcas-surface: var(--pmcas-white);
-  --pmcas-ink: var(--pmcas-petrol);
+  --pmcas-raised: var(--pmcas-neutral-100);
+  --pmcas-ink: #10201f;
   --pmcas-secondary-ink: var(--pmcas-neutral-500);
   --pmcas-line: var(--pmcas-neutral-200);
-  --pmcas-action: var(--pmcas-teal);
-  --pmcas-action-hover: var(--pmcas-teal-700);
+  --pmcas-action: var(--pmcas-ember-deep);
+  --pmcas-action-hover: #973f12;
   --pmcas-on-action: var(--pmcas-white);
-  --pmcas-focus: var(--pmcas-teal);
+  --pmcas-focus: var(--pmcas-ember-deep);
+  --pmcas-glow: #f07a3233;
+  --pmcas-accent-2: var(--pmcas-teal);
 
-  --pmcas-sidebar: var(--pmcas-petrol);
-  --pmcas-sidebar-hover: var(--pmcas-neutral-800);
-  --pmcas-sidebar-text: var(--pmcas-paper);
-  --pmcas-sidebar-muted: var(--pmcas-neutral-300);
-  --pmcas-sidebar-border: var(--pmcas-neutral-700);
-  --pmcas-rail-accent: var(--pmcas-clay);
+  --pmcas-sidebar: var(--pmcas-surface);
+  --pmcas-sidebar-hover: var(--pmcas-neutral-100);
+  --pmcas-sidebar-text: var(--pmcas-ink);
+  --pmcas-sidebar-muted: var(--pmcas-neutral-500);
+  --pmcas-sidebar-border: var(--pmcas-line);
+  --pmcas-rail-accent: var(--pmcas-ember-deep);
 
-  --pmcas-chart-spend: var(--pmcas-teal-200);
-  --pmcas-chart-spend-edge: var(--pmcas-teal);
-  --pmcas-chart-platform: var(--pmcas-petrol);
-  --pmcas-chart-comparison: var(--pmcas-copper-700);
+  --pmcas-chart-spend: var(--pmcas-neutral-200);
+  --pmcas-chart-spend-edge: var(--pmcas-neutral-400);
+  --pmcas-chart-platform: var(--pmcas-ember-deep);
+  --pmcas-chart-comparison: var(--pmcas-teal);
 }
 
+/* Dark theme ("Horizon", the default). */
 :root.dark {
   --pmcas-canvas: var(--pmcas-neutral-950);
-  --pmcas-surface: var(--pmcas-petrol);
-  --pmcas-ink: var(--pmcas-paper);
+  --pmcas-surface: var(--pmcas-neutral-900);
+  --pmcas-raised: #142024;
+  --pmcas-ink: #f2f5f4;
   --pmcas-secondary-ink: var(--pmcas-neutral-400);
-  --pmcas-line: var(--pmcas-neutral-700);
-  --pmcas-action: var(--pmcas-mint);
-  --pmcas-action-hover: var(--pmcas-teal-300);
-  --pmcas-on-action: var(--pmcas-petrol);
-  --pmcas-focus: var(--pmcas-mint);
-  --pmcas-chart-spend: var(--pmcas-neutral-800);
-  --pmcas-chart-spend-edge: var(--pmcas-teal-500);
-  --pmcas-chart-platform: var(--pmcas-mint);
-  --pmcas-chart-comparison: var(--pmcas-clay);
+  --pmcas-line: #1f2e33;
+  --pmcas-action: var(--pmcas-ember);
+  --pmcas-action-hover: var(--pmcas-ember-bright);
+  --pmcas-on-action: #160a03;
+  --pmcas-focus: var(--pmcas-ember);
+  --pmcas-glow: #f07a3266;
+  --pmcas-accent-2: var(--pmcas-mint);
+
+  --pmcas-sidebar: #0a1113;
+  --pmcas-sidebar-hover: #142024;
+  --pmcas-sidebar-text: #f2f5f4;
+  --pmcas-sidebar-muted: var(--pmcas-neutral-400);
+  --pmcas-sidebar-border: #1f2e33;
+  --pmcas-rail-accent: var(--pmcas-ember);
+
+  --pmcas-chart-spend: #1f2e33;
+  --pmcas-chart-spend-edge: #3a4d52;
+  --pmcas-chart-platform: var(--pmcas-ember);
+  --pmcas-chart-comparison: var(--pmcas-mint);
 }
 
 .pmcas-sidebar {
@@ -91,5 +112,5 @@
 }
 
 .pmcas-sidebar :focus-visible {
-  outline-color: var(--pmcas-sand);
+  outline-color: var(--pmcas-focus);
 }

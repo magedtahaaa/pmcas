@@ -13,7 +13,7 @@ export function PortalRequests({ workspaceId, onChanged }: { workspaceId: string
     try {
       const data = await apiFetch<{ requests: typeof requests }>('/api/workspaces/' + encodeURIComponent(workspaceId) + '/portal-requests');
       setRequests(data.requests);
-    } catch (err) { setError(err instanceof Error ? err.message : 'تعذر تحميل الطلبات.'); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'ما قدرنا نحمّل الطلبات.'); }
   }
   useEffect(() => { void load(); }, [workspaceId]);
   async function review(id: string, status: PortalProfile['status']) {
@@ -23,7 +23,7 @@ export function PortalRequests({ workspaceId, onChanged }: { workspaceId: string
         method: 'PATCH', body: JSON.stringify({ status }),
       });
       await load(); onChanged();
-    } catch (err) { setError(err instanceof Error ? err.message : 'تعذرت مراجعة الطلب.'); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'ما قدرنا نراجع الطلب.'); }
     finally { setBusyId(''); }
   }
   return <section className="portal-card"><div className="portal-report-heading"><h2 className="inline-flex items-center gap-2"><Users size={20} />{translate('Client portal requests')}</h2><button type="button" className="public-text-link" onClick={() => void load()}><RefreshCw size={16} />{translate('Refresh requests')}</button></div>{error && <p role="alert" className="form-error">{translate(error)}</p>}

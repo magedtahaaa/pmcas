@@ -6,7 +6,7 @@ function scale(name: string) {
   return Object.fromEntries(
     [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((shade) => [
       shade,
-      token(`pmcas-${name}-${shade}`),
+      token(`ui-${name}-${shade}`),
     ]),
   );
 }
@@ -20,10 +20,16 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["Readex Pro Variable", "Readex Pro", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      },
       colors: {
         slate: scale("neutral"),
         teal: scale("teal"),
         copper: scale("copper"),
+        emerald: scale("emerald"),
+        red: scale("red"),
+        amber: scale("amber"),
         "sidebar-text": token("pmcas-sidebar-text"),
         "sidebar-muted": token("pmcas-sidebar-muted"),
         "sidebar-hover": token("pmcas-sidebar-hover"),

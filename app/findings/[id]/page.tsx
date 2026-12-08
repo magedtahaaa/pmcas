@@ -26,6 +26,8 @@ import {
   toWorkflowStatus,
 } from "@/lib/audits/format";
 import { getFindingDetail } from "@/lib/findings/queries";
+import { getI18n } from "@/lib/i18n/server";
+import { getRecommendationOwnerLabel } from "@/lib/recommendations/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,7 @@ export default async function FindingDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t, locale } = await getI18n();
   const { id } = await params;
   const finding = await getFindingDetail(id);
 
@@ -47,39 +50,41 @@ export default async function FindingDetailPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Finding detail"
-        title={finding.title}
-        description="Review evidence, related context, linked recommendations, and edit consultant-controlled finding fields."
+        eyebrow={t("Finding detail")}
+        title={t(finding.title)}
+        description={t(
+          "Review evidence, related context, linked recommendations, and edit consultant-controlled finding fields.",
+        )}
         tone="findings"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline">
               <Link href="/findings">
-                <ArrowLeft className="me-2 h-4 w-4" aria-hidden="true" />
-                Back to findings
+                <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                {t("Back to findings")}
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/brands/${finding.brand.id}`}>Open brand</Link>
+              <Link href={`/brands/${finding.brand.id}`}>{t("Open brand")}</Link>
             </Button>
             <Button asChild>
-              <Link href={`/audits/${finding.audit.id}`}>Open related audit</Link>
+              <Link href={`/audits/${finding.audit.id}`}>{t("Open related audit")}</Link>
             </Button>
           </div>
         }
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Severity">
+        <SummaryCard label={t("Severity")}>
           <FindingSeverityBadge severity={finding.severity} />
         </SummaryCard>
-        <SummaryCard label="Confidence">
-          {confidence ? <ConfidenceBadge confidence={confidence} /> : "Not set"}
+        <SummaryCard label={t("Confidence")}>
+          {confidence ? <ConfidenceBadge confidence={confidence} /> : t("Not set")}
         </SummaryCard>
-        <SummaryCard label="Status">
-          {status ? <StatusBadge status={status} /> : "Not set"}
+        <SummaryCard label={t("Status")}>
+          {status ? <StatusBadge status={status} /> : t("Not set")}
         </SummaryCard>
-        <SummaryCard label="Recommendations">
+        <SummaryCard label={t("Recommendations")}>
           <Badge variant="outline">{finding.recommendationCount}</Badge>
         </SummaryCard>
       </section>
@@ -88,17 +93,17 @@ export default async function FindingDetailPage({
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Finding context</CardTitle>
+              <CardTitle>{t("Finding context")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
-              <DetailBlock label="Description" value={finding.description} />
-              <DetailBlock label="Business impact" value={finding.businessImpact} />
-              <DetailBlock label="Evidence summary" value={finding.evidenceSummary} />
+              <DetailBlock label={t("Description")} value={t(finding.description)} />
+              <DetailBlock label={t("Business impact")} value={t(finding.businessImpact)} />
+              <DetailBlock label={t("Evidence summary")} value={t(finding.evidenceSummary)} />
               {finding.relatedMetricName || finding.relatedMetricValue ? (
                 <DetailBlock
-                  label="Related metric"
-                  value={`${finding.relatedMetricName ?? "Metric"}: ${
-                    finding.relatedMetricValue ?? "Not set"
+                  label={t("Related metric")}
+                  value={`${t(finding.relatedMetricName ?? "Metric")}: ${
+                    finding.relatedMetricValue ?? t("Not set")
                   }`}
                 />
               ) : null}
@@ -107,7 +112,7 @@ export default async function FindingDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Linked evidence</CardTitle>
+              <CardTitle>{t("Linked evidence")}</CardTitle>
             </CardHeader>
             <CardContent>
               {finding.evidenceItems.length > 0 ? (
@@ -116,38 +121,40 @@ export default async function FindingDetailPage({
                     <div key={evidence.id} className="rounded-md border border-border/80 bg-muted/10 p-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium">{evidence.title}</p>
+                          <p className="text-sm font-medium">{t(evidence.title)}</p>
                           {evidence.description ? (
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                              {evidence.description}
+                              {t(evidence.description)}
                             </p>
                           ) : null}
                         </div>
                         {evidence.url ? (
                           <Button asChild variant="outline" size="sm">
                             <a href={evidence.url} target="_blank" rel="noreferrer">
-                              Open
+                              {t("Open")}
                               <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
                             </a>
                           </Button>
                         ) : null}
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {evidence.source ? <Badge variant="neutral">{evidence.source}</Badge> : null}
+                        {evidence.source ? <Badge variant="neutral">{t(evidence.source)}</Badge> : null}
                         {evidence.metricName ? (
                           <Badge variant="outline">
-                            {evidence.metricName}
+                            {t(evidence.metricName)}
                             {evidence.metricValue ? `: ${evidence.metricValue}` : ""}
                           </Badge>
                         ) : null}
-                        <Badge variant="neutral">{formatDate(evidence.createdAt)}</Badge>
+                        <Badge variant="neutral">{formatDate(evidence.createdAt, locale)}</Badge>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  No linked evidence items are attached yet. The finding evidence summary is still available above.
+                  {t(
+                    "No linked evidence items are attached yet. The finding evidence summary is still available above.",
+                  )}
                 </p>
               )}
             </CardContent>
@@ -155,7 +162,7 @@ export default async function FindingDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Linked recommendations</CardTitle>
+              <CardTitle>{t("Linked recommendations")}</CardTitle>
             </CardHeader>
             <CardContent>
               {finding.recommendations.length > 0 ? (
@@ -163,11 +170,11 @@ export default async function FindingDetailPage({
                   <Table className="min-w-[760px]">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Recommendation</TableHead>
-                        <TableHead>Priority</TableHead>
-                        <TableHead>Owner</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Experiments</TableHead>
+                        <TableHead>{t("Recommendation")}</TableHead>
+                        <TableHead>{t("Priority")}</TableHead>
+                        <TableHead>{t("Owner")}</TableHead>
+                        <TableHead>{t("Status")}</TableHead>
+                        <TableHead>{t("Experiments")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -182,26 +189,29 @@ export default async function FindingDetailPage({
                                   href={`/recommendations/${recommendation.id}`}
                                   className="block whitespace-normal break-words font-medium hover:text-primary"
                                 >
-                                  {recommendation.title}
+                                  {t(recommendation.title)}
                                 </Link>
                                 <p className="line-clamp-3 whitespace-normal break-words text-xs leading-5 text-muted-foreground">
-                                  {recommendation.expectedImpact}
+                                  {t(recommendation.expectedImpact)}
                                 </p>
                               </div>
                             </TableCell>
                             <TableCell>
-                              <PriorityBadge priority={recommendation.priority} />
+                              <PriorityBadge priority={recommendation.priority} label={t(formatAuditEnum(recommendation.priority))} />
                             </TableCell>
                             <TableCell>
                               <span className="block w-36 whitespace-normal break-words">
-                                {formatAuditEnum(recommendation.suggestedOwner)}
+                                {t(
+                                  getRecommendationOwnerLabel(recommendation.suggestedOwner) ??
+                                    formatAuditEnum(recommendation.suggestedOwner),
+                                )}
                               </span>
                             </TableCell>
                             <TableCell>
                               {recommendationStatus ? (
                                 <StatusBadge status={recommendationStatus} />
                               ) : (
-                                "Not set"
+                                t("Not set")
                               )}
                             </TableCell>
                             <TableCell>{recommendation.experimentCount}</TableCell>
@@ -213,7 +223,7 @@ export default async function FindingDetailPage({
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  No recommendations are linked to this finding yet.
+                  {t("No recommendations are linked to this finding yet.")}
                 </p>
               )}
             </CardContent>
@@ -223,11 +233,11 @@ export default async function FindingDetailPage({
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Related context</CardTitle>
+              <CardTitle>{t("Related context")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <DetailBlock
-                label="Brand"
+                label={t("Brand")}
                 value={
                   <Link href={`/brands/${finding.brand.id}`} className="font-medium hover:text-primary">
                     {finding.brand.name}
@@ -235,21 +245,26 @@ export default async function FindingDetailPage({
                 }
               />
               <DetailBlock
-                label="Audit"
+                label={t("Audit")}
                 value={
                   <Link href={`/audits/${finding.audit.id}`} className="font-medium hover:text-primary">
-                    {finding.audit.title}
+                    {t(finding.audit.title)}
                   </Link>
                 }
               />
-              <DetailBlock label="Audit date" value={formatDate(finding.audit.auditDate)} />
-              <DetailBlock label="Audit section" value={finding.sectionName} />
-              <DetailBlock label="Created" value={formatDate(finding.createdAt)} />
-              <DetailBlock label="Updated" value={formatDate(finding.updatedAt)} />
+              <DetailBlock label={t("Audit date")} value={formatDate(finding.audit.auditDate, locale)} />
+              <DetailBlock label={t("Audit section")} value={t(finding.sectionName)} />
+              <DetailBlock label={t("Created")} value={formatDate(finding.createdAt, locale)} />
+              <DetailBlock label={t("Updated")} value={formatDate(finding.updatedAt, locale)} />
               {finding.auditResponse ? (
                 <DetailBlock
-                  label="Linked criterion response"
-                  value={`${finding.auditResponse.criteriaTitle} (${finding.auditResponse.score0To5} / 5)`}
+                  label={t("Linked criterion response")}
+                  value={
+                    <>
+                      {t(finding.auditResponse.criteriaTitle)}{" "}
+                      <bdi dir="ltr">({finding.auditResponse.score0To5} / 5)</bdi>
+                    </>
+                  }
                 />
               ) : null}
             </CardContent>
@@ -297,7 +312,7 @@ function DetailBlock({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function PriorityBadge({ priority }: { priority: string }) {
+function PriorityBadge({ priority, label }: { priority: string; label: string }) {
   const variant =
     priority === "CRITICAL" ? "danger" : priority === "LOW" ? "neutral" : "warning";
   const className =
@@ -305,7 +320,7 @@ function PriorityBadge({ priority }: { priority: string }) {
 
   return (
     <Badge variant={variant} className={className}>
-      {formatAuditEnum(priority)}
+      {label}
     </Badge>
   );
 }

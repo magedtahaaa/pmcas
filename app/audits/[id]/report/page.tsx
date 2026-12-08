@@ -11,16 +11,21 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RiskBadge } from "@/components/layout/risk-badge";
 import { ScoreBadge } from "@/components/layout/score-badge";
 import { StatusBadge } from "@/components/layout/status-badge";
+import { ClientReportDelivery } from "@/components/reports/client-report-delivery";
 import { RecommendationPriorityBadge } from "@/components/recommendations/recommendation-priority-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getAuditSectionName } from "@/lib/findings/constants";
+import { getRecommendationOwnerLabel } from "@/lib/recommendations/constants";
 import { formatAuditEnum, toBadgeConfidenceLevel, toBadgeRiskLevel, toWorkflowStatus } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
+import { getI18n } from "@/lib/i18n/server";
 import { buildAuditReportModel } from "@/lib/reports/audit-report";
 import { buildActionPlan, buildClientSummary, getDiagnosisText, getRiskReason } from "@/lib/reports/client-narrative";
 import { getScalingReadiness } from "@/lib/reports/readiness";
 import { getAuditReport } from "@/lib/reports/queries";
+import { getClientReportReadiness, listClientReportVersions } from "@/lib/reports/client-report-versions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,13 +35,21 @@ export default async function ClientReadyAuditReportPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const audit = await getAuditReport(id);
+  const [audit, { t, locale }, versions, deliveryReadiness] = await Promise.all([
+    getAuditReport(id), getI18n(), listClientReportVersions(id), getClientReportReadiness(id),
+  ]);
 
-  if (!audit) {
+  if (!audit || !deliveryReadiness) {
     notFound();
   }
+  const latestVersion = versions[0] ?? null;
+  const deliveryBadge = !latestVersion
+    ? { label: t("Not approved yet"), variant: "neutral" as const }
+    : versions.some((version) => version.status === "PUBLISHED")
+      ? { label: t("Published to client"), variant: "success" as const }
+      : { label: t("Approved, not published"), variant: "warning" as const };
 
-  const report = buildAuditReportModel(audit);
+  const report = buildAuditReportModel(audit, locale);
   const overallRisk = toBadgeRiskLevel(report.overallRiskLevel);
   const overallConfidence = toBadgeConfidenceLevel(report.overallConfidence);
   const priorityFindings = report.priorityFindings.slice(0, 6);
@@ -48,7 +61,7 @@ export default async function ClientReadyAuditReportPage({
     overallConfidence: report.overallConfidence,
     completionPercentage: report.scoreSummary.completionPercentage,
     scalingReadiness: audit.scalingReadiness,
-  });
+  }, locale);
   const clientSummary = buildClientSummary({
     overallScore: report.overallScore,
     overallConfidence: report.overallConfidence,
@@ -58,41 +71,55 @@ export default async function ClientReadyAuditReportPage({
     criticalHighFindingsCount: report.criticalOrHighFindings.length,
     recommendationsCount: report.activeRecommendations.length,
     experimentsCount: report.activeExperiments.length,
-  });
+  }, locale);
   const actionPlan = buildActionPlan({
     completionPercentage: report.scoreSummary.completionPercentage,
     criticalHighFindingsCount: report.criticalOrHighFindings.length,
     topRecommendations,
     roadmapExperiments,
-  });
+  }, locale);
 
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Client-ready audit report"
-        title={`${audit.brand.name} PMCAS Report`}
-        description="Presentation-ready audit output built from the current scored responses, findings, recommendations, and experiments."
+        eyebrow={t("Client-ready audit report")}
+        title={t("{brand} PMCAS Report", { brand: audit.brand.name })}
+        description={t("Presentation-ready audit output built from the current scored responses, findings, recommendations, and experiments.")}
         tone="reports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline">
               <Link href={`/audits/${audit.id}/summary`}>
-                <ArrowLeft className="me-2 h-4 w-4" aria-hidden="true" />
-                Audit Summary
+                <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                {t("Audit Summary")}
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={`/audits/${audit.id}`}>Audit Workspace</Link>
+              <Link href={`/audits/${audit.id}`}>{t("Audit Workspace")}</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href={`/exports?auditId=${encodeURIComponent(audit.id)}`}>
                 <Download className="me-2 h-4 w-4" aria-hidden="true" />
-                Export Center
+                {t("Export Center")}
               </Link>
             </Button>
-            <StatusBadge status="draft" />
+            <Badge variant={deliveryBadge.variant}>{deliveryBadge.label}</Badge>
           </div>
         }
+      />
+
+      <ClientReportDelivery
+        auditId={audit.id}
+        readiness={deliveryReadiness}
+        versions={versions.map((version) => ({
+          id: version.id,
+          reference: version.reference,
+          version: version.version,
+          status: version.status,
+          approvedByName: version.approvedByName,
+          approvedOn: formatDate(version.approvedAt, locale),
+          publishedOn: version.publishedAt ? formatDate(version.publishedAt, locale) : null,
+        }))}
       />
 
       <Card className="overflow-hidden border-slate-300 bg-slate-50/90">
@@ -100,16 +127,14 @@ export default async function ClientReadyAuditReportPage({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap gap-2">
-                <Badge variant="outline">Client-ready audit report</Badge>
+                <Badge variant="outline">{t("Client-ready audit report")}</Badge>
                 <Badge variant="neutral">{audit.brand.name}</Badge>
-                <Badge variant="outline">{formatDate(audit.auditDate)}</Badge>
-                <StatusBadge status="draft" />
+                <Badge variant="outline">{formatDate(audit.auditDate, locale)}</Badge>
+                <Badge variant={deliveryBadge.variant}>{deliveryBadge.label}</Badge>
               </div>
-              <CardTitle className="max-w-4xl text-2xl leading-8">{audit.title}</CardTitle>
+              <CardTitle className="max-w-4xl text-2xl leading-8">{t(audit.title)}</CardTitle>
               <p className="max-w-4xl text-sm leading-6 text-muted-foreground">
-                This report is rule-based and uses the current PMCAS audit data without
-                AI-generated claims. Scores are directional and should be read together with
-                confidence and completion.
+                {t("This report is rule-based and uses the current PMCAS audit data without AI-generated claims. Scores are directional and should be read together with confidence and completion.")}
               </p>
             </div>
             <span
@@ -123,68 +148,68 @@ export default async function ClientReadyAuditReportPage({
         <CardContent className="grid gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="rounded-md border border-border/80 bg-background p-5">
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-              Executive summary
+              {t("Executive summary")}
             </p>
             <p className="mt-3 text-base leading-7 text-foreground">{clientSummary}</p>
           </div>
           <div className="space-y-3 rounded-md border border-slate-300 bg-slate-100/70 p-4">
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-              Report context
+              {t("Report context")}
             </p>
-            <MetaLine label="Brand" value={audit.brand.name} />
-            <MetaLine label="Audit" value={audit.title} />
-            <MetaLine label="Readiness" value={readiness.label} />
+            <MetaLine label={t("Brand")} value={audit.brand.name} />
+            <MetaLine label={t("Audit")} value={t(audit.title)} />
+            <MetaLine label={t("Readiness")} value={readiness.label} />
           </div>
         </CardContent>
       </Card>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <HealthTile label="Overall score" tone="audits">
+        <HealthTile label={t("Overall score")} tone="audits">
           {report.overallScore !== null ? (
             <ScoreBadge score={report.overallScore} />
           ) : (
-            <Badge variant="neutral">Not scored yet</Badge>
+            <Badge variant="neutral">{t("Not scored yet")}</Badge>
           )}
         </HealthTile>
-        <HealthTile label="Readiness" tone={readiness.tone}>
+        <HealthTile label={t("Readiness")} tone={readiness.tone}>
           <Badge variant={readiness.variant}>{readiness.label}</Badge>
           <span className="mt-2 block text-xs leading-5 text-muted-foreground">{readiness.reason}</span>
         </HealthTile>
-        <HealthTile label="Completion" tone={report.scoreSummary.completionPercentage < 100 ? "findings" : "audits"}>
+        <HealthTile label={t("Completion")} tone={report.scoreSummary.completionPercentage < 100 ? "findings" : "audits"}>
           {report.scoreSummary.completionPercentage}%
         </HealthTile>
-        <HealthTile label="Confidence" tone="neutral">
+        <HealthTile label={t("Confidence")} tone="neutral">
           {overallConfidence ? (
             <ConfidenceBadge confidence={overallConfidence} />
           ) : (
-            <Badge variant="neutral">No confidence</Badge>
+            <Badge variant="neutral">{t("No confidence")}</Badge>
           )}
         </HealthTile>
-        <HealthTile label="Critical/high findings" tone="findings">
+        <HealthTile label={t("Critical/high findings")} tone="findings">
           {report.criticalOrHighFindings.length}
         </HealthTile>
-        <HealthTile label="Recommendations" tone="recommendations">
+        <HealthTile label={t("Recommendations")} tone="recommendations">
           {report.activeRecommendations.length}
         </HealthTile>
-        <HealthTile label="Experiments" tone="experiments">
+        <HealthTile label={t("Experiments")} tone="experiments">
           {report.activeExperiments.length}
         </HealthTile>
-        <HealthTile label="Risk state" tone={overallRisk ? "findings" : "neutral"}>
-          {overallRisk ? <RiskBadge risk={overallRisk} /> : <Badge variant="neutral">No risk yet</Badge>}
+        <HealthTile label={t("Risk state")} tone={overallRisk ? "findings" : "neutral"}>
+          {overallRisk ? <RiskBadge risk={overallRisk} /> : <Badge variant="neutral">{t("No risk yet")}</Badge>}
         </HealthTile>
       </section>
 
       <Card className="border-s-4 border-s-teal-600 border-teal-300/85 bg-teal-50/80">
         <CardHeader>
-          <CardTitle>Key diagnosis</CardTitle>
+          <CardTitle>{t("Key diagnosis")}</CardTitle>
           <p className="text-sm leading-6 text-muted-foreground">
-            The main risk pattern based on scored sections and finding severity.
+            {t("The main risk pattern based on scored sections and finding severity.")}
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
           <div className="space-y-3">
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-              Highest-risk sections
+              {t("Highest-risk sections")}
             </p>
             {report.highestRiskSections.length > 0 ? (
               <div className="space-y-3">
@@ -200,10 +225,10 @@ export default async function ClientReadyAuditReportPage({
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <p className="break-words text-sm font-semibold leading-6">
-                            {section.sectionName}
+                            {t(section.sectionName)}
                           </p>
                           <p className="text-sm leading-6 text-muted-foreground">
-                            {getRiskReason(section.riskLevel)}
+                            {getRiskReason(section.riskLevel, locale)}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
@@ -211,7 +236,10 @@ export default async function ClientReadyAuditReportPage({
                           {risk ? <RiskBadge risk={risk} /> : null}
                           {confidence ? <ConfidenceBadge confidence={confidence} /> : null}
                           <Badge variant="outline">
-                            {section.answeredCriteria}/{section.totalCriteria} answered
+                            {t("{answered}/{total} answered", {
+                              answered: section.answeredCriteria,
+                              total: section.totalCriteria,
+                            })}
                           </Badge>
                         </div>
                       </div>
@@ -221,26 +249,25 @@ export default async function ClientReadyAuditReportPage({
               </div>
             ) : (
               <EmptyBlock
-                title="No scored risk areas yet"
-                description="Highest-risk sections will appear after criteria responses are scored."
+                title={t("No scored risk areas yet")}
+                description={t("Highest-risk sections will appear after criteria responses are scored.")}
               />
             )}
           </div>
 
           <div className="space-y-3 rounded-md border border-teal-300/85 bg-background/90 p-4">
             <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-              What the data suggests
+              {t("What the data suggests")}
             </p>
             <div className="rounded-md border border-border/80 bg-muted/15 p-3">
-              <p className="text-sm leading-6 text-foreground">{getDiagnosisText(report)}</p>
+              <p className="text-sm leading-6 text-foreground">{getDiagnosisText(report, locale)}</p>
             </div>
             <div className="border-t pt-3">
               <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                Why this matters
+                {t("Why this matters")}
               </p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                These areas determine whether the consultant can confidently scale spend, improve
-                conversion flow, and prioritize action without relying on unsupported assumptions.
+                {t("These areas determine whether the consultant can confidently scale spend, improve conversion flow, and prioritize action without relying on unsupported assumptions.")}
               </p>
             </div>
           </div>
@@ -248,8 +275,8 @@ export default async function ClientReadyAuditReportPage({
       </Card>
 
       <ReportSection
-        title="Critical findings"
-        description="Highest-severity findings first, limited to the most important client discussion points."
+        title={t("Critical findings")}
+        description={t("Highest-severity findings first, limited to the most important client discussion points.")}
         toneClass="border-s-copper-600 border-copper-300/85 bg-copper-50/80"
       >
         {priorityFindings.length > 0 ? (
@@ -267,25 +294,28 @@ export default async function ClientReadyAuditReportPage({
                     <div className="min-w-0 space-y-3">
                       <div className="space-y-1">
                         <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                          Finding {index + 1} · {formatAuditEnum(finding.sectionKey)}
+                          {t("Finding {number} · {section}", {
+                            number: index + 1,
+                            section: t(getAuditSectionName(finding.sectionKey)),
+                          })}
                         </p>
                         <p className="break-words text-base font-semibold leading-6">
-                          {finding.title}
+                          {t(finding.title)}
                         </p>
                       </div>
-                      <Snippet label="Business impact">{finding.businessImpact}</Snippet>
-                      <Snippet label="Evidence">{finding.evidence}</Snippet>
+                      <Snippet label={t("Business impact")}>{t(finding.businessImpact)}</Snippet>
+                      <Snippet label={t("Evidence")}>{t(finding.evidence)}</Snippet>
                     </div>
                     <div className="space-y-3 rounded-md border border-copper-300/85 bg-copper-50/85 p-3">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                        Client discussion priority
+                        {t("Client discussion priority")}
                       </p>
                       <div className="flex flex-wrap gap-2">
                         <FindingSeverityBadge severity={finding.severity} />
                         {confidence ? <ConfidenceBadge confidence={confidence} /> : null}
                         {status ? <StatusBadge status={status} /> : null}
                       </div>
-                      <MetaLine label="Section" value={formatAuditEnum(finding.sectionKey)} />
+                      <MetaLine label={t("Section")} value={t(getAuditSectionName(finding.sectionKey))} />
                     </div>
                   </div>
                 </article>
@@ -294,15 +324,15 @@ export default async function ClientReadyAuditReportPage({
           </div>
         ) : (
           <EmptyBlock
-            title="No critical findings recorded yet"
-            description="Critical and high findings will appear after audit findings are captured."
+            title={t("No critical findings recorded yet")}
+            description={t("Critical and high findings will appear after audit findings are captured.")}
           />
         )}
       </ReportSection>
 
       <ReportSection
-        title="Priority recommendations"
-        description="Top priority recommendations derived from existing findings."
+        title={t("Priority recommendations")}
+        description={t("Top priority recommendations derived from existing findings.")}
         toneClass="border-s-teal-600 border-teal-300/85 bg-teal-50/80"
       >
         {topRecommendations.length > 0 ? (
@@ -319,28 +349,28 @@ export default async function ClientReadyAuditReportPage({
                     <div className="min-w-0 space-y-3">
                       <div className="space-y-1">
                         <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                          Action item {index + 1}
+                          {t("Action item {number}", { number: index + 1 })}
                         </p>
                         <p className="break-words text-base font-semibold leading-6">
-                          {recommendation.title}
+                          {t(recommendation.title)}
                         </p>
                       </div>
-                      <Snippet label="Expected impact">{recommendation.expectedImpact}</Snippet>
-                      <Snippet label="Related finding">{recommendation.finding.title}</Snippet>
+                      <Snippet label={t("Expected impact")}>{t(recommendation.expectedImpact)}</Snippet>
+                      <Snippet label={t("Related finding")}>{t(recommendation.finding.title)}</Snippet>
                     </div>
                     <div className="space-y-3 rounded-md border border-teal-300/85 bg-teal-50/85 p-3">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                        Delivery context
+                        {t("Delivery context")}
                       </p>
                       <div className="flex flex-wrap gap-2">
                         <RecommendationPriorityBadge priority={recommendation.priority} />
                         {status ? <StatusBadge status={status} /> : null}
                       </div>
                       <MetaLine
-                        label="Owner"
-                        value={formatAuditEnum(recommendation.suggestedOwner)}
+                        label={t("Owner")}
+                        value={t(getRecommendationOwnerLabel(recommendation.suggestedOwner) ?? formatAuditEnum(recommendation.suggestedOwner))}
                       />
-                      <MetaLine label="Effort" value={`${recommendation.effort}/5`} />
+                      <MetaLine label={t("Effort")} value={`${recommendation.effort}/5`} />
                     </div>
                   </div>
                 </article>
@@ -349,15 +379,15 @@ export default async function ClientReadyAuditReportPage({
           </div>
         ) : (
           <EmptyBlock
-            title="No recommendations created yet"
-            description="Recommendations will appear once findings are translated into action items."
+            title={t("No recommendations created yet")}
+            description={t("Recommendations will appear once findings are translated into action items.")}
           />
         )}
       </ReportSection>
 
       <ReportSection
-        title="Experiment roadmap"
-        description="Concise preview of prioritized experiments and operational actions."
+        title={t("Experiment roadmap")}
+        description={t("Concise preview of prioritized experiments and operational actions.")}
         toneClass="border-s-slate-600 border-slate-300/85 bg-slate-50/80"
       >
         {roadmapExperiments.length > 0 ? (
@@ -374,31 +404,35 @@ export default async function ClientReadyAuditReportPage({
                   <div className="min-w-0 space-y-3">
                     <div className="space-y-1">
                       <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                        Roadmap item
+                        {t("Roadmap item")}
                       </p>
                       <p className="break-words text-base font-semibold leading-6">
-                        {experiment.proposedChange || experiment.hypothesis}
+                        {t(experiment.proposedChange || experiment.hypothesis)}
                       </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <MetaLine label="Funnel stage" value={experiment.funnelStage} />
-                      <MetaLine label="Primary metric" value={experiment.primaryMetric} />
+                      <MetaLine label={t("Funnel stage")} value={t(experiment.funnelStage)} />
+                      <MetaLine label={t("Primary metric")} value={t(experiment.primaryMetric)} />
                     </div>
                   </div>
                   <div className="space-y-3 rounded-md border border-slate-300/85 bg-slate-50/85 p-3">
                     <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
-                      Priority signals
+                      {t("Priority signals")}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline">Priority: {experiment.priorityScore}</Badge>
+                      <Badge variant="outline">
+                        {t("Priority: {score}", { score: experiment.priorityScore })}
+                      </Badge>
                       <ExperimentStatusBadge status={experiment.status} />
-                      <ExperimentScoreBadge label="Impact" value={experiment.impact} />
-                      <ExperimentScoreBadge label="Confidence" value={experiment.confidenceScore} />
-                      <Badge variant="neutral">Effort: {experiment.effort}/5</Badge>
+                      <ExperimentScoreBadge label={t("Impact")} value={experiment.impact} />
+                      <ExperimentScoreBadge label={t("Confidence")} value={experiment.confidenceScore} />
+                      <Badge variant="neutral">
+                        {t("Effort: {score}/5", { score: experiment.effort })}
+                      </Badge>
                     </div>
                     <MetaLine
-                      label="Deadline"
-                      value={experiment.deadline ? formatDate(experiment.deadline) : "Not set"}
+                      label={t("Deadline")}
+                      value={formatDate(experiment.deadline, locale)}
                     />
                   </div>
                 </div>
@@ -407,17 +441,17 @@ export default async function ClientReadyAuditReportPage({
           </div>
         ) : (
           <EmptyBlock
-            title="No experiments created yet"
-            description="Experiment previews will appear after recommendations are prioritized for testing."
+            title={t("No experiments created yet")}
+            description={t("Experiment previews will appear after recommendations are prioritized for testing.")}
           />
         )}
       </ReportSection>
 
       <Card className="border-s-4 border-s-slate-600 border-slate-300 bg-slate-50/90">
         <CardHeader>
-          <CardTitle>Suggested action plan</CardTitle>
+          <CardTitle>{t("Suggested action plan")}</CardTitle>
           <p className="text-sm leading-6 text-muted-foreground">
-            Simple next steps derived from the current findings, recommendations, and experiments.
+            {t("Simple next steps derived from the current findings, recommendations, and experiments.")}
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-3">

@@ -8,21 +8,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { WorkflowList } from "@/components/workflow/workflow-list-card";
 import { getAuditCategoryItems } from "@/lib/audits/queries";
+import { getI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
-  const audits = await getAuditCategoryItems();
+  const [audits, { t }] = await Promise.all([getAuditCategoryItems(), getI18n()]);
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Client Reports"
-        description="Select an audit and open its polished client-ready report output."
+        title={t("Client Reports")}
+        description={t("Select an audit and open its polished client-ready report output.")}
         tone="reports"
         actions={
           <Button asChild variant="outline">
-            <Link href="/audit-reviews">Audit reviews</Link>
+            <Link href="/audit-reviews">{t("Audit reviews")}</Link>
           </Button>
         }
       />
@@ -30,19 +31,18 @@ export default async function ReportsPage() {
       {audits.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="No client reports yet"
-          description="Client-ready report pages become available after an audit is created."
-          actionLabel="Go to brands"
+          title={t("No client reports yet")}
+          description={t("Client-ready report pages become available after an audit is created.")}
+          actionLabel={t("Go to brands")}
           actionHref="/brands"
           tone="reports"
         />
       ) : (
         <Card className="border-slate-300 bg-slate-50/90">
           <CardHeader>
-            <CardTitle>Available client reports</CardTitle>
+            <CardTitle>{t("Available client reports")}</CardTitle>
             <CardDescription>
-              Open a presentation-friendly report for any audit. Specific report pages stay outside
-              the sidebar until selected here.
+              {t("Open a presentation-friendly report for any audit. Specific report pages stay outside the sidebar until selected here.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -52,16 +52,16 @@ export default async function ReportsPage() {
                   key={audit.id}
                   audit={audit}
                   primaryHref={`/audits/${audit.id}/report`}
-                  primaryLabel="Open report"
+                  primaryLabel={t("Open report")}
                   tone="reports"
                   secondaryActions={[
                     {
                       href: `/audits/${audit.id}/summary`,
-                      label: "Summary",
+                      label: t("Summary"),
                     },
                     {
                       href: `/exports?auditId=${encodeURIComponent(audit.id)}`,
-                      label: "Exports",
+                      label: t("Exports"),
                     },
                   ]}
                 />

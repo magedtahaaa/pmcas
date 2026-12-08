@@ -1,6 +1,9 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { formatAuditEnum } from "@/lib/audits/format";
 import type { ExperimentStatusValue } from "@/lib/experiments/constants";
+import { useI18n } from "@/lib/i18n/client";
 
 const experimentStatusConfig = {
   BACKLOG: { variant: "neutral", label: "Backlog" },
@@ -12,6 +15,7 @@ const experimentStatusConfig = {
 } as const;
 
 export function ExperimentStatusBadge({ status }: { status: ExperimentStatusValue | string }) {
+  const { t } = useI18n();
   const config =
     status in experimentStatusConfig
       ? experimentStatusConfig[status as ExperimentStatusValue]
@@ -19,7 +23,7 @@ export function ExperimentStatusBadge({ status }: { status: ExperimentStatusValu
 
   return (
     <Badge variant={config?.variant ?? "neutral"}>
-      {config?.label ?? formatAuditEnum(status)}
+      {t(config?.label ?? formatAuditEnum(status))}
     </Badge>
   );
 }

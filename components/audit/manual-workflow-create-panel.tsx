@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { useFormStatus } from "react-dom";
 import { PlusCircle, X } from "lucide-react";
+
+import { useSubmitWithoutReset } from "@/lib/ui/use-submit-without-reset";
 
 import {
   createExperimentForAuditAction,
@@ -34,6 +35,7 @@ import {
   initialCreateFindingFormState,
   initialCreateRecommendationFormState,
 } from "@/lib/audits/manual-workflow-validation";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export type ManualAuditSectionOption = {
@@ -61,6 +63,7 @@ export function CreateFindingPanel({
   sections: ManualAuditSectionOption[];
   buttonLabel?: string;
 }) {
+  const { t } = useI18n();
   const formRef = useRef<HTMLFormElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -78,6 +81,8 @@ export function CreateFindingPanel({
     }
   }
 
+  const submit = useSubmitWithoutReset(formAction);
+
   return (
     <CreatePanel
       title="Add finding"
@@ -88,7 +93,7 @@ export function CreateFindingPanel({
       message={state.message}
       ok={state.ok}
     >
-      <form key={formKey} ref={formRef} action={formAction} className="space-y-4">
+      <form key={formKey} ref={formRef} onSubmit={submit.onSubmit} className="space-y-4">
         <FormField label="Section" htmlFor="finding-sectionKey" error={state.fieldErrors?.sectionKey}>
           <select
             id="finding-sectionKey"
@@ -98,7 +103,7 @@ export function CreateFindingPanel({
           >
             {sections.map((section) => (
               <option key={section.sectionKey} value={section.sectionKey}>
-                {section.name}
+                {t(section.name)}
               </option>
             ))}
           </select>
@@ -172,7 +177,7 @@ export function CreateFindingPanel({
           </FormField>
         </div>
 
-        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save finding" />
+        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save finding" pending={submit.pending} />
       </form>
     </CreatePanel>
   );
@@ -187,6 +192,7 @@ export function CreateRecommendationPanel({
   findings: ManualFindingOption[];
   buttonLabel?: string;
 }) {
+  const { t } = useI18n();
   const formRef = useRef<HTMLFormElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -209,6 +215,8 @@ export function CreateRecommendationPanel({
     }
   }
 
+  const submit = useSubmitWithoutReset(formAction);
+
   return (
     <CreatePanel
       title="Add recommendation"
@@ -221,7 +229,7 @@ export function CreateRecommendationPanel({
       disabled={!hasFindings}
       disabledMessage="Create at least one finding before adding recommendations."
     >
-      <form key={formKey} ref={formRef} action={formAction} className="space-y-4">
+      <form key={formKey} ref={formRef} onSubmit={submit.onSubmit} className="space-y-4">
         <FormField
           label="Related finding"
           htmlFor="recommendation-findingId"
@@ -235,7 +243,7 @@ export function CreateRecommendationPanel({
           >
             {findings.map((finding) => (
               <option key={finding.id} value={finding.id}>
-                {finding.title}
+                {t(finding.title)}
               </option>
             ))}
           </select>
@@ -315,7 +323,7 @@ export function CreateRecommendationPanel({
           </FormField>
         </div>
 
-        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save recommendation" />
+        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save recommendation" pending={submit.pending} />
       </form>
     </CreatePanel>
   );
@@ -330,6 +338,7 @@ export function CreateExperimentPanel({
   recommendations: ManualRecommendationOption[];
   buttonLabel?: string;
 }) {
+  const { t } = useI18n();
   const formRef = useRef<HTMLFormElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -352,6 +361,8 @@ export function CreateExperimentPanel({
     }
   }
 
+  const submit = useSubmitWithoutReset(formAction);
+
   return (
     <CreatePanel
       title="Add experiment"
@@ -364,7 +375,7 @@ export function CreateExperimentPanel({
       disabled={!hasRecommendations}
       disabledMessage="Create at least one recommendation before adding experiments."
     >
-      <form key={formKey} ref={formRef} action={formAction} className="space-y-4">
+      <form key={formKey} ref={formRef} onSubmit={submit.onSubmit} className="space-y-4">
         <FormField
           label="Related recommendation"
           htmlFor="experiment-recommendationId"
@@ -378,7 +389,7 @@ export function CreateExperimentPanel({
           >
             {recommendations.map((recommendation) => (
               <option key={recommendation.id} value={recommendation.id}>
-                {recommendation.title}
+                {t(recommendation.title)}
               </option>
             ))}
           </select>
@@ -482,7 +493,7 @@ export function CreateExperimentPanel({
           </FormField>
         </div>
 
-        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save experiment" />
+        <FormActions onCancel={() => setIsOpen(false)} submitLabel="Save experiment" pending={submit.pending} />
       </form>
     </CreatePanel>
   );
@@ -511,6 +522,8 @@ function CreatePanel({
   disabledMessage?: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-3">
       <Button
@@ -526,18 +539,18 @@ function CreatePanel({
         ) : (
           <PlusCircle className="me-2 h-4 w-4" aria-hidden="true" />
         )}
-        {isOpen ? "Close form" : buttonLabel}
+        {isOpen ? t("Close form") : t(buttonLabel)}
       </Button>
 
       {disabled && disabledMessage ? (
-        <p className="max-w-md text-sm leading-6 text-muted-foreground">{disabledMessage}</p>
+        <p className="max-w-md text-sm leading-6 text-muted-foreground">{t(disabledMessage)}</p>
       ) : null}
 
       {isOpen && !disabled ? (
         <div className="rounded-md border border-border/80 bg-background p-4 shadow-sm shadow-slate-950/5">
           <div className="mb-4 space-y-1">
-            <p className="text-sm font-semibold">{title}</p>
-            <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+            <p className="text-sm font-semibold">{t(title)}</p>
+            <p className="text-sm leading-6 text-muted-foreground">{t(description)}</p>
           </div>
           {message ? (
             <p
@@ -548,7 +561,7 @@ function CreatePanel({
                   : "border-red-500/60 bg-red-100 text-red-950",
               )}
             >
-              {message}
+              {t(message)}
             </p>
           ) : null}
           {children}
@@ -561,31 +574,35 @@ function CreatePanel({
 function FormActions({
   onCancel,
   submitLabel,
+  pending,
 }: {
   onCancel: () => void;
   submitLabel: string;
+  pending: boolean;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm leading-6 text-muted-foreground">
-        Saves a manually entered record only. No workflow items are generated automatically.
+        {t("Saves a manually entered record only. No workflow items are generated automatically.")}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
-        <SubmitButton label={submitLabel} />
+        <SubmitButton label={t(submitLabel)} pending={pending} />
       </div>
     </div>
   );
 }
 
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ label, pending }: { label: string; pending: boolean }) {
+  const { t } = useI18n();
 
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Saving..." : label}
+      {pending ? t("Saving...") : label}
     </Button>
   );
 }
@@ -601,11 +618,13 @@ function FormField({
   error?: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-2">
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <Label htmlFor={htmlFor}>{t(label)}</Label>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{t(error)}</p> : null}
     </div>
   );
 }
@@ -628,12 +647,14 @@ function SelectField({
     label: string;
   }>;
 }) {
+  const { t } = useI18n();
+
   return (
     <FormField label={label} htmlFor={id} error={error}>
       <select id={id} name={name} defaultValue={defaultValue} className={selectClassName}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>

@@ -315,3 +315,40 @@ test('A hosted origin is trusted exactly, and the first administrator needs the 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('Report branding is admin-only, refuses SVG and oversized logos, and data-check documents hide internal fields', async () => {
+  const h = await harness();
+  try {
+    const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const png = 'data:image/png;base64,' + Buffer.concat([pngHeader, Buffer.alloc(64)]).toString('base64');
+    const svgBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    const put = (cookie: string, branding: unknown) => h.request('/workspaces/ws-northstar/report-branding', {
+      method: 'PUT', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ branding }),
+    });
+    const analyst = await h.login('user-omar');
+    assert.equal((await put(analyst, { partnerName: 'Test Partner', logoDataUrl: png })).status, 403);
+    const admin = await h.login('user-nadia');
+    for (const logo of [
+      'data:image/svg+xml;base64,' + svgBytes.toString('base64'),
+      'data:image/png;base64,' + svgBytes.toString('base64'),
+      'data:image/png;base64,' + Buffer.concat([pngHeader, Buffer.alloc(301 * 1024)]).toString('base64'),
+      'https://example.invalid/logo.png',
+    ]) assert.equal((await put(admin, { partnerName: 'Test Partner', logoDataUrl: logo })).status, 400, logo.slice(0, 30));
+    assert.equal(h.store.reportBrandingForClient('client-velox'), null);
+    assert.equal((await put(admin, { partnerName: 'Test Partner', logoDataUrl: png })).status, 200);
+    assert.deepEqual(h.store.reportBrandingForClient('client-velox'), { partnerName: 'Test Partner', logoDataUrl: png });
+
+    const documentPath = '/clients/client-velox/reports/rep-velox-init/document';
+    const response = await h.request(documentPath, { headers: { Cookie: analyst } });
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+    assert.equal(payload.document.kind, 'data-check');
+    assert.equal(payload.branding.partnerName, 'Test Partner');
+    assert.doesNotMatch(JSON.stringify(payload), /resolutionNote|assignee|revisionIds|geminiDraftSummary|passwordHash/);
+    assert.equal((await h.request('/clients/client-lumen/reports/rep-lumen-init/document', { headers: { Cookie: analyst } })).status, 403);
+    assert.equal((await h.request(documentPath, { headers: { Cookie: await h.login('user-samir') } })).status, 403);
+
+    assert.equal((await put(admin, null)).status, 200);
+    assert.equal(h.store.reportBrandingForClient('client-velox'), null);
+  } finally { await h.close(); }
+});

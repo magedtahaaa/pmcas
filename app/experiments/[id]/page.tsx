@@ -16,7 +16,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatAuditEnum, toBadgeConfidenceLevel, toWorkflowStatus } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
+import { getExperimentOwnerLabel } from "@/lib/experiments/constants";
 import { getExperimentDetail } from "@/lib/experiments/queries";
+import { getI18n } from "@/lib/i18n/server";
+import { getRecommendationOwnerLabel } from "@/lib/recommendations/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,7 @@ export default async function ExperimentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t, locale } = await getI18n();
   const { id } = await params;
   const experiment = await getExperimentDetail(id);
 
@@ -40,56 +44,60 @@ export default async function ExperimentDetailPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Experiment detail"
-        title={experiment.hypothesis}
-        description="Review experiment context, scoring, related recommendation and finding, results, learnings, and editable workflow fields."
+        eyebrow={t("Experiment detail")}
+        title={t(experiment.hypothesis)}
+        description={t(
+          "Review experiment context, scoring, related recommendation and finding, results, learnings, and editable workflow fields.",
+        )}
         tone="experiments"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline">
               <Link href="/experiments">
-                <ArrowLeft className="me-2 h-4 w-4" aria-hidden="true" />
-                Back to experiments
+                <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                {t("Back to experiments")}
               </Link>
             </Button>
             {experiment.recommendation ? (
               <Button asChild variant="outline">
                 <Link href={`/recommendations/${experiment.recommendation.id}`}>
-                  Open recommendation
+                  {t("Open recommendation")}
                 </Link>
               </Button>
             ) : null}
             {experiment.finding ? (
               <Button asChild variant="outline">
-                <Link href={`/findings/${experiment.finding.id}`}>Open finding</Link>
+                <Link href={`/findings/${experiment.finding.id}`}>{t("Open finding")}</Link>
               </Button>
             ) : null}
             <Button asChild variant="outline">
-              <Link href={`/brands/${experiment.brand.id}`}>Open brand</Link>
+              <Link href={`/brands/${experiment.brand.id}`}>{t("Open brand")}</Link>
             </Button>
             <Button asChild>
-              <Link href={`/audits/${experiment.audit.id}`}>Open related audit</Link>
+              <Link href={`/audits/${experiment.audit.id}`}>{t("Open related audit")}</Link>
             </Button>
           </div>
         }
       />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <SummaryCard label="Status">
+        <SummaryCard label={t("Status")}>
           <ExperimentStatusBadge status={experiment.status} />
         </SummaryCard>
-        <SummaryCard label="Primary metric">{experiment.primaryMetric}</SummaryCard>
-        <SummaryCard label="Impact">
+        <SummaryCard label={t("Primary metric")}>{t(experiment.primaryMetric)}</SummaryCard>
+        <SummaryCard label={t("Impact")}>
           <ExperimentScoreBadge label="Impact" value={experiment.impact} />
         </SummaryCard>
-        <SummaryCard label="Confidence">
+        <SummaryCard label={t("Confidence")}>
           <ExperimentScoreBadge label="Confidence" value={experiment.confidenceScore} />
         </SummaryCard>
-        <SummaryCard label="Effort">
+        <SummaryCard label={t("Effort")}>
           <ExperimentScoreBadge label="Effort" value={experiment.effort} />
         </SummaryCard>
-        <SummaryCard label="Priority">
-          <Badge variant="outline">{experiment.priorityScore}</Badge>
+        <SummaryCard label={t("Priority")}>
+          <Badge variant="outline">
+            <bdi dir="ltr">{experiment.priorityScore}</bdi>
+          </Badge>
         </SummaryCard>
       </section>
 
@@ -97,39 +105,39 @@ export default async function ExperimentDetailPage({
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Experiment context</CardTitle>
+              <CardTitle>{t("Experiment context")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
-              <DetailBlock label="Hypothesis" value={experiment.hypothesis} />
-              <DetailBlock label="Problem observed" value={experiment.problemObserved} />
-              <DetailBlock label="Evidence" value={experiment.evidence} />
-              <DetailBlock label="Proposed change" value={experiment.proposedChange} />
+              <DetailBlock label={t("Hypothesis")} value={t(experiment.hypothesis)} />
+              <DetailBlock label={t("Problem observed")} value={t(experiment.problemObserved)} />
+              <DetailBlock label={t("Evidence")} value={t(experiment.evidence)} />
+              <DetailBlock label={t("Proposed change")} value={t(experiment.proposedChange)} />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Result and learning</CardTitle>
+              <CardTitle>{t("Result and learning")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <DetailBlock
-                label="Result"
-                value={experiment.result || "No result captured yet."}
+                label={t("Result")}
+                value={t(experiment.result || "No result captured yet.")}
               />
               <DetailBlock
-                label="Learning"
-                value={experiment.learning || "No learning captured yet."}
+                label={t("Learning")}
+                value={t(experiment.learning || "No learning captured yet.")}
               />
               <DetailBlock
-                label="Next action"
-                value={experiment.nextAction || "No next action captured yet."}
+                label={t("Next action")}
+                value={t(experiment.nextAction || "No next action captured yet.")}
               />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Related recommendation</CardTitle>
+              <CardTitle>{t("Related recommendation")}</CardTitle>
             </CardHeader>
             <CardContent>
               {experiment.recommendation ? (
@@ -140,15 +148,15 @@ export default async function ExperimentDetailPage({
                         href={`/recommendations/${experiment.recommendation.id}`}
                         className="text-sm font-medium hover:text-primary"
                       >
-                        {experiment.recommendation.title}
+                        {t(experiment.recommendation.title)}
                       </Link>
                       <p className="text-sm leading-6 text-muted-foreground">
-                        {experiment.recommendation.expectedImpact}
+                        {t(experiment.recommendation.expectedImpact)}
                       </p>
                     </div>
                     <Button asChild variant="outline" size="sm">
                       <Link href={`/recommendations/${experiment.recommendation.id}`}>
-                        Open recommendation
+                        {t("Open recommendation")}
                       </Link>
                     </Button>
                   </div>
@@ -162,14 +170,17 @@ export default async function ExperimentDetailPage({
                     {recommendationStatus ? <StatusBadge status={recommendationStatus} /> : null}
                     {experiment.recommendation.suggestedOwner ? (
                       <Badge variant="neutral">
-                        {formatAuditEnum(experiment.recommendation.suggestedOwner)}
+                        {t(
+                          getRecommendationOwnerLabel(experiment.recommendation.suggestedOwner) ??
+                            formatAuditEnum(experiment.recommendation.suggestedOwner),
+                        )}
                       </Badge>
                     ) : null}
                   </div>
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  This experiment is not linked to a recommendation.
+                  {t("This experiment is not linked to a recommendation.")}
                 </p>
               )}
             </CardContent>
@@ -177,7 +188,7 @@ export default async function ExperimentDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Related finding</CardTitle>
+              <CardTitle>{t("Related finding")}</CardTitle>
             </CardHeader>
             <CardContent>
               {experiment.finding ? (
@@ -188,16 +199,16 @@ export default async function ExperimentDetailPage({
                         href={`/findings/${experiment.finding.id}`}
                         className="text-sm font-medium hover:text-primary"
                       >
-                        {experiment.finding.title}
+                        {t(experiment.finding.title)}
                       </Link>
                       {experiment.finding.description ? (
                         <p className="text-sm leading-6 text-muted-foreground">
-                          {experiment.finding.description}
+                          {t(experiment.finding.description)}
                         </p>
                       ) : null}
                     </div>
                     <Button asChild variant="outline" size="sm">
-                      <Link href={`/findings/${experiment.finding.id}`}>Open finding</Link>
+                      <Link href={`/findings/${experiment.finding.id}`}>{t("Open finding")}</Link>
                     </Button>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -209,14 +220,14 @@ export default async function ExperimentDetailPage({
                   </div>
                   {experiment.finding.businessImpact ? (
                     <DetailBlock
-                      label="Finding business impact"
-                      value={experiment.finding.businessImpact}
+                      label={t("Finding business impact")}
+                      value={t(experiment.finding.businessImpact)}
                     />
                   ) : null}
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  No linked finding context is available for this experiment.
+                  {t("No linked finding context is available for this experiment.")}
                 </p>
               )}
             </CardContent>
@@ -224,7 +235,7 @@ export default async function ExperimentDetailPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>Linked evidence</CardTitle>
+              <CardTitle>{t("Linked evidence")}</CardTitle>
             </CardHeader>
             <CardContent>
               {experiment.evidenceItems.length > 0 ? (
@@ -233,38 +244,38 @@ export default async function ExperimentDetailPage({
                     <div key={evidence.id} className="rounded-md border border-border/80 bg-muted/10 p-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium">{evidence.title}</p>
+                          <p className="text-sm font-medium">{t(evidence.title)}</p>
                           {evidence.description ? (
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                              {evidence.description}
+                              {t(evidence.description)}
                             </p>
                           ) : null}
                         </div>
                         {evidence.url ? (
                           <Button asChild variant="outline" size="sm">
                             <a href={evidence.url} target="_blank" rel="noreferrer">
-                              Open
+                              {t("Open")}
                               <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
                             </a>
                           </Button>
                         ) : null}
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {evidence.source ? <Badge variant="neutral">{evidence.source}</Badge> : null}
+                        {evidence.source ? <Badge variant="neutral">{t(evidence.source)}</Badge> : null}
                         {evidence.metricName ? (
                           <Badge variant="outline">
-                            {evidence.metricName}
+                            {t(evidence.metricName)}
                             {evidence.metricValue ? `: ${evidence.metricValue}` : ""}
                           </Badge>
                         ) : null}
-                        <Badge variant="neutral">{formatDate(evidence.createdAt)}</Badge>
+                        <Badge variant="neutral">{formatDate(evidence.createdAt, locale)}</Badge>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                  No linked evidence items are attached to this experiment yet.
+                  {t("No linked evidence items are attached to this experiment yet.")}
                 </p>
               )}
             </CardContent>
@@ -274,11 +285,11 @@ export default async function ExperimentDetailPage({
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Related context</CardTitle>
+              <CardTitle>{t("Related context")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <DetailBlock
-                label="Brand"
+                label={t("Brand")}
                 value={
                   <Link
                     href={`/brands/${experiment.brand.id}`}
@@ -289,29 +300,35 @@ export default async function ExperimentDetailPage({
                 }
               />
               <DetailBlock
-                label="Audit"
+                label={t("Audit")}
                 value={
                   <Link
                     href={`/audits/${experiment.audit.id}`}
                     className="font-medium hover:text-primary"
                   >
-                    {experiment.audit.title}
+                    {t(experiment.audit.title)}
                   </Link>
                 }
               />
-              <DetailBlock label="Audit date" value={formatDate(experiment.audit.auditDate)} />
-              <DetailBlock label="Audit section" value={experiment.sectionName} />
-              <DetailBlock label="Owner" value={formatAuditEnum(experiment.owner)} />
               <DetailBlock
-                label="Secondary metric"
-                value={experiment.secondaryMetric || "Not set"}
+                label={t("Audit date")}
+                value={formatDate(experiment.audit.auditDate, locale)}
+              />
+              <DetailBlock label={t("Audit section")} value={t(experiment.sectionName)} />
+              <DetailBlock
+                label={t("Owner")}
+                value={t(getExperimentOwnerLabel(experiment.owner) ?? formatAuditEnum(experiment.owner))}
               />
               <DetailBlock
-                label="Deadline"
-                value={experiment.deadline ? formatDate(experiment.deadline) : "Not set"}
+                label={t("Secondary metric")}
+                value={experiment.secondaryMetric ? t(experiment.secondaryMetric) : t("Not set")}
               />
-              <DetailBlock label="Created" value={formatDate(experiment.createdAt)} />
-              <DetailBlock label="Updated" value={formatDate(experiment.updatedAt)} />
+              <DetailBlock
+                label={t("Deadline")}
+                value={experiment.deadline ? formatDate(experiment.deadline, locale) : t("Not set")}
+              />
+              <DetailBlock label={t("Created")} value={formatDate(experiment.createdAt, locale)} />
+              <DetailBlock label={t("Updated")} value={formatDate(experiment.updatedAt, locale)} />
             </CardContent>
           </Card>
         </aside>

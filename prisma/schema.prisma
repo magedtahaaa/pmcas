@@ -122,6 +122,8 @@ model Brand {
   mainChannels      String[]      @default([])
   mainGoal          String?
   notes             String?
+  /// Client id in the client-performance workspace (Workbench) this brand belongs to, if linked.
+  workbenchClientId String?       @unique
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
@@ -260,6 +262,7 @@ model Audit {
   recommendations Recommendation[]
   experiments     Experiment[]
   exports         Export[]
+  clientReports   ClientReport[]
 
   @@index([brandId])
   @@index([templateId])
@@ -430,6 +433,35 @@ model Export {
   @@index([auditId])
   @@index([exportType])
   @@index([exportedAt])
+}
+
+enum ClientReportStatus {
+  APPROVED
+  PUBLISHED
+  WITHDRAWN
+}
+
+/// A frozen, client-facing version of an audit report. Approving creates a version; publishing shows it
+/// in the linked client's portal. The document holds the translated content the client sees.
+model ClientReport {
+  id             String             @id @default(cuid())
+  reference      String             @unique
+  auditId        String
+  brandId        String
+  version        Int
+  status         ClientReportStatus @default(APPROVED)
+  document       Json
+  approvedByName String?
+  approvedAt     DateTime           @default(now())
+  publishedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  audit Audit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@unique([auditId, version])
+  @@index([brandId])
+  @@index([status])
 }
 
 model WorkbenchState {

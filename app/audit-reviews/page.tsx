@@ -8,21 +8,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { WorkflowList } from "@/components/workflow/workflow-list-card";
 import { getAuditCategoryItems } from "@/lib/audits/queries";
+import { getI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuditReviewsPage() {
   const audits = await getAuditCategoryItems();
+  const { t } = await getI18n();
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Audit Reviews"
-        description="Select an audit and open its internal consultant summary view."
+        title={t("Audit Reviews")}
+        description={t("Select an audit and open its internal consultant summary view.")}
         tone="reports"
         actions={
           <Button asChild variant="outline">
-            <Link href="/audits">All audits</Link>
+            <Link href="/audits">{t("All audits")}</Link>
           </Button>
         }
       />
@@ -30,18 +32,18 @@ export default async function AuditReviewsPage() {
       {audits.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="No audit reviews yet"
-          description="Audit summaries become available after an audit is created."
-          actionLabel="Go to brands"
+          title={t("No audit reviews yet")}
+          description={t("Audit summaries become available after an audit is created.")}
+          actionLabel={t("Go to brands")}
           actionHref="/brands"
           tone="reports"
         />
       ) : (
         <Card className="border-slate-300 bg-slate-50/90">
           <CardHeader>
-            <CardTitle>Available audit summaries</CardTitle>
+            <CardTitle>{t("Available audit summaries")}</CardTitle>
             <CardDescription>
-              Open the internal report view for any audit without adding record-specific sidebar links.
+              {t("Open the internal report view for any audit without adding record-specific sidebar links.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -51,16 +53,16 @@ export default async function AuditReviewsPage() {
                   key={audit.id}
                   audit={audit}
                   primaryHref={`/audits/${audit.id}/summary`}
-                  primaryLabel="Open summary"
+                  primaryLabel={t("Open summary")}
                   tone="reports"
                   secondaryActions={[
                     {
                       href: `/audits/${audit.id}`,
-                      label: "Workspace",
+                      label: t("Workspace"),
                     },
                     {
                       href: `/audits/${audit.id}/report`,
-                      label: "Client report",
+                      label: t("Client report"),
                     },
                   ]}
                 />

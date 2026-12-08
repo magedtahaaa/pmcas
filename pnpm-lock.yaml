@@ -17,6 +17,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/readex-pro':
+        specifier: 5.3.1
+        version: 5.3.1
       '@prisma/adapter-pg':
         specifier: ^7.10.1
         version: 7.10.1
@@ -93,6 +96,9 @@ importers:
 
   workbench:
     dependencies:
+      '@fontsource-variable/readex-pro':
+        specifier: 5.3.1
+        version: 5.3.1
       '@google/genai':
         specifier: 3.7.0
         version: 3.7.0(supports-color@7.2.0)
@@ -291,6 +297,9 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource-variable/readex-pro@5.3.1':
+    resolution: {integrity: sha512-tYuNncdsbfN/r/LyeiU7Qytq7TmNsEVBI1sjUPvEvYdUgUxrWYt9HDNWZMZuY9uBluQN2pV3g89U2xzhb1lBWw==}
 
   '@google/genai@3.7.0':
     resolution: {integrity: sha512-WiPge/smwzi7Mzg9q1UrUs5R9nNWkpvLf0eBwcBz3FPHomygGFnJ7A9/BxTNgyvr26Jx/kBpURSMa+nB7DBe/g==}
@@ -3820,6 +3829,8 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource-variable/readex-pro@5.3.1': {}
 
   '@google/genai@3.7.0(supports-color@7.2.0)':
     dependencies:

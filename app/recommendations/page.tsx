@@ -31,7 +31,9 @@ import {
 import { formatAuditEnum, toBadgeConfidenceLevel, toWorkflowStatus } from "@/lib/audits/format";
 import { formatDate } from "@/lib/brands/format";
 import { auditSectionOptions } from "@/lib/findings/constants";
+import { getI18n } from "@/lib/i18n/server";
 import {
+  getRecommendationOwnerLabel,
   recommendationOwnerOptions,
   recommendationPriorityOptions,
   recommendationStatusOptions,
@@ -43,8 +45,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function formatCount(value: number) {
-  return new Intl.NumberFormat("en-US").format(value);
+function formatCount(value: number, intl: string) {
+  return new Intl.NumberFormat(intl).format(value);
 }
 
 export default async function RecommendationsPage({
@@ -52,6 +54,7 @@ export default async function RecommendationsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale, intl } = await getI18n();
   const filters = parseRecommendationFilters(await searchParams);
   const { recommendations, counts, filterBrands } =
     await getRecommendationsWorkflowData(filters);
@@ -59,55 +62,81 @@ export default async function RecommendationsPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Recommendations"
-        description="Manage consultant-approved action items tied to findings, audits, brands, and future experiments."
+        title={t("Recommendations")}
+        description={t(
+          "Manage consultant-approved action items tied to findings, audits, brands, and future experiments.",
+        )}
         tone="recommendations"
       />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-        <RecommendationCounter icon={ClipboardCheck} label="Total" value={counts.total} />
-        <RecommendationCounter icon={Activity} label="Draft" value={counts.draft} />
-        <RecommendationCounter icon={CheckCircle2} label="Accepted" value={counts.accepted} />
-        <RecommendationCounter icon={PlayCircle} label="In progress" value={counts.inProgress} />
-        <RecommendationCounter icon={ListChecks} label="Completed" value={counts.completed} />
-        <RecommendationCounter icon={XCircle} label="Dismissed" value={counts.dismissed} />
+        <RecommendationCounter
+          icon={ClipboardCheck}
+          label={t("Total")}
+          value={formatCount(counts.total, intl)}
+        />
+        <RecommendationCounter
+          icon={Activity}
+          label={t("Draft")}
+          value={formatCount(counts.draft, intl)}
+        />
+        <RecommendationCounter
+          icon={CheckCircle2}
+          label={t("Accepted")}
+          value={formatCount(counts.accepted, intl)}
+        />
+        <RecommendationCounter
+          icon={PlayCircle}
+          label={t("In progress")}
+          value={formatCount(counts.inProgress, intl)}
+        />
+        <RecommendationCounter
+          icon={ListChecks}
+          label={t("Completed")}
+          value={formatCount(counts.completed, intl)}
+        />
+        <RecommendationCounter
+          icon={XCircle}
+          label={t("Dismissed")}
+          value={formatCount(counts.dismissed, intl)}
+        />
       </section>
 
       <Card className="border-teal-300/85 bg-teal-50/80">
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle>{t("Filters")}</CardTitle>
         </CardHeader>
         <CardContent>
           <WorkflowFilterBar action="/recommendations">
             <WorkflowFilterSelect label="Status" name="status" value={filters.status}>
-              <option value="">All statuses</option>
+              <option value="">{t("All statuses")}</option>
               {recommendationStatusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterSelect label="Priority" name="priority" value={filters.priority}>
-              <option value="">All priorities</option>
+              <option value="">{t("All priorities")}</option>
               {recommendationPriorityOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterSelect label="Owner" name="owner" value={filters.owner}>
-              <option value="">All owners</option>
+              <option value="">{t("All owners")}</option>
               {recommendationOwnerOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterSelect label="Brand" name="brandId" value={filters.brandId}>
-              <option value="">All brands</option>
+              <option value="">{t("All brands")}</option>
               {filterBrands.map((brand) => (
                 <option key={brand.id} value={brand.id}>
                   {brand.name}
@@ -121,20 +150,20 @@ export default async function RecommendationsPage({
               value={filters.sectionKey}
               className="basis-full md:basis-[28rem] md:flex-[2_1_28rem]"
             >
-              <option value="">All sections</option>
+              <option value="">{t("All sections")}</option>
               {auditSectionOptions.map((section) => (
                 <option key={section.value} value={section.value}>
-                  {section.label}
+                  {t(section.label)}
                 </option>
               ))}
             </WorkflowFilterSelect>
 
             <WorkflowFilterActions>
               <Button type="submit" className="min-w-24 flex-1">
-                Apply
+                {t("Apply")}
               </Button>
               <Button asChild variant="outline" className="min-w-24 flex-1">
-                <Link href="/recommendations">Clear</Link>
+                <Link href="/recommendations">{t("Clear")}</Link>
               </Button>
             </WorkflowFilterActions>
           </WorkflowFilterBar>
@@ -143,7 +172,7 @@ export default async function RecommendationsPage({
 
       <Card className="border-teal-300/85 bg-teal-50/80">
         <CardHeader>
-          <CardTitle>Recommendations workflow</CardTitle>
+          <CardTitle>{t("Recommendations workflow")}</CardTitle>
         </CardHeader>
         <CardContent>
           {recommendations.length > 0 ? (
@@ -155,9 +184,9 @@ export default async function RecommendationsPage({
                 return (
                   <WorkflowItemCard
                     key={recommendation.id}
-                    title={recommendation.title}
+                    title={t(recommendation.title)}
                     href={`/recommendations/${recommendation.id}`}
-                    description={recommendation.rationale}
+                    description={t(recommendation.rationale)}
                     tone="recommendations"
                     badges={
                       <>
@@ -181,32 +210,35 @@ export default async function RecommendationsPage({
                           href={`/audits/${recommendation.audit.id}`}
                           className="hover:text-primary"
                         >
-                          {recommendation.audit.title}
+                          {t(recommendation.audit.title)}
                         </Link>
                         <span className="block text-xs text-muted-foreground">
-                          {formatDate(recommendation.audit.auditDate)}
+                          {formatDate(recommendation.audit.auditDate, locale)}
                         </span>
                       </WorkflowMetaItem>
                       <WorkflowMetaItem label="Section">
-                        {recommendation.sectionName}
+                        {t(recommendation.sectionName)}
                       </WorkflowMetaItem>
                       <WorkflowMetaItem label="Linked finding">
                         <Link
                           href={`/findings/${recommendation.finding.id}`}
                           className="hover:text-primary"
                         >
-                          {recommendation.finding.title}
+                          {t(recommendation.finding.title)}
                         </Link>
                       </WorkflowMetaItem>
                       <WorkflowMetaItem label="Owner">
-                        {formatAuditEnum(recommendation.suggestedOwner)}
+                        {t(
+                          getRecommendationOwnerLabel(recommendation.suggestedOwner) ??
+                            formatAuditEnum(recommendation.suggestedOwner),
+                        )}
                       </WorkflowMetaItem>
                       <WorkflowMetaItem label="Experiments">
                         {recommendation.experimentCount}
                       </WorkflowMetaItem>
                     </WorkflowMetaGrid>
                     <WorkflowSnippet label="Expected impact">
-                      {recommendation.expectedImpact}
+                      {t(recommendation.expectedImpact)}
                     </WorkflowSnippet>
                   </WorkflowItemCard>
                 );
@@ -214,9 +246,11 @@ export default async function RecommendationsPage({
             </WorkflowList>
           ) : (
             <EmptyState
-              title="No recommendations match this view"
-              description="No recommendations are available for the current filters. Use Clear in the filters card to reset the list."
-              actionLabel="Clear filters"
+              title={t("No recommendations match this view")}
+              description={t(
+                "No recommendations are available for the current filters. Use Clear in the filters card to reset the list.",
+              )}
+              actionLabel={t("Clear filters")}
               actionHref="/recommendations"
               tone="recommendations"
             />
@@ -234,7 +268,7 @@ function RecommendationCounter({
 }: {
   icon: LucideIcon;
   label: string;
-  value: number;
+  value: string;
 }) {
   return (
     <Card className="border-teal-300/85 bg-teal-50/80 transition-colors hover:border-teal-500/70">
@@ -244,7 +278,7 @@ function RecommendationCounter({
         </div>
         <div>
           <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="text-2xl font-semibold tracking-normal">{formatCount(value)}</p>
+          <p className="text-2xl font-semibold tracking-normal">{value}</p>
         </div>
       </CardContent>
     </Card>

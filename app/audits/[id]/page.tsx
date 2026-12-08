@@ -31,6 +31,7 @@ import { AuditWorkspaceGroup } from "@/components/audit/audit-workspace-group";
 import { formatScore } from "@/lib/audits/format";
 import { formatMetricValue } from "@/lib/brands/format";
 import { getAuditWorkspace } from "@/lib/audits/queries";
+import { getI18n } from "@/lib/i18n/server";
 import { calculateAuditScoreFromRecords } from "@/lib/scoring";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export default async function AuditWorkspacePage({
 }) {
   const { id } = await params;
   const audit = await getAuditWorkspace(id);
+  const { t, locale } = await getI18n();
 
   if (!audit) {
     notFound();
@@ -148,7 +150,7 @@ export default async function AuditWorkspacePage({
             url: evidence.url,
             fileReference: evidence.fileReference,
             metricName: evidence.metricName,
-            metricValue: evidence.metricValue ? formatMetricValue(evidence.metricValue) : null,
+            metricValue: evidence.metricValue ? formatMetricValue(evidence.metricValue, locale) : null,
           })) ?? [],
       };
     }),
@@ -192,16 +194,18 @@ export default async function AuditWorkspacePage({
       />
 
       <AuditWorkspaceGroup
-        title="Audit Sections"
-        summary="Review the 8 PMCAS framework sections, update criteria responses, and track live score changes."
+        title={t("Audit Sections")}
+        summary={t("Review the 8 PMCAS framework sections, update criteria responses, and track live score changes.")}
         tone="audits"
         metadata={[
-          `${workspaceSections.length} sections`,
-          `${scoreSummary.completionPercentage}% complete`,
-          formatScore(displayedOverallScore),
+          t("Sections: {count}", { count: workspaceSections.length }),
+          t("{percent}% complete", { percent: scoreSummary.completionPercentage }),
+          displayedOverallScore === null
+            ? t("Not scored")
+            : isolateLtr(formatScore(displayedOverallScore)),
           highestRiskSection
-            ? `Highest risk: ${highestRiskSection.sectionName}`
-            : "No scored risk yet",
+            ? t("Highest risk: {section}", { section: t(highestRiskSection.sectionName) })
+            : t("No scored risk yet"),
         ]}
         watchUnsavedResponses
       >
@@ -243,12 +247,12 @@ export default async function AuditWorkspacePage({
       </AuditWorkspaceGroup>
 
       <AuditWorkspaceGroup
-        title="Findings"
-        summary="Review audit findings linked to this workspace."
+        title={t("Findings")}
+        summary={t("Review audit findings linked to this workspace.")}
         tone="findings"
         metadata={[
-          `${findings.length} total`,
-          `${highSeverityFindings} critical/high`,
+          t("Total: {count}", { count: findings.length }),
+          t("Critical/high: {count}", { count: highSeverityFindings }),
         ]}
       >
         {findings.length > 0 ? (
@@ -263,19 +267,19 @@ export default async function AuditWorkspacePage({
             <CreateFindingPanel
               auditId={audit.id}
               sections={sectionOptions}
-              buttonLabel="Add first finding"
+              buttonLabel={t("Add first finding")}
             />
           }
         />
       </AuditWorkspaceGroup>
 
       <AuditWorkspaceGroup
-        title="Recommendations"
-        summary="Review recommendations tied to findings and consultant action."
+        title={t("Recommendations")}
+        summary={t("Review recommendations tied to findings and consultant action.")}
         tone="recommendations"
         metadata={[
-          `${recommendations.length} total`,
-          `${highPriorityRecommendations} critical/high priority`,
+          t("Total: {count}", { count: recommendations.length }),
+          t("Critical/high priority: {count}", { count: highPriorityRecommendations }),
         ]}
       >
         {recommendations.length > 0 ? (
@@ -290,19 +294,19 @@ export default async function AuditWorkspacePage({
             <CreateRecommendationPanel
               auditId={audit.id}
               findings={findingOptions}
-              buttonLabel="Add first recommendation"
+              buttonLabel={t("Add first recommendation")}
             />
           }
         />
       </AuditWorkspaceGroup>
 
       <AuditWorkspaceGroup
-        title="Experiments"
-        summary="Review experiments and operational tests connected to audit recommendations."
+        title={t("Experiments")}
+        summary={t("Review experiments and operational tests connected to audit recommendations.")}
         tone="experiments"
         metadata={[
-          `${experiments.length} total`,
-          `${activeExperiments} planned/running`,
+          t("Total: {count}", { count: experiments.length }),
+          t("Planned/running: {count}", { count: activeExperiments }),
         ]}
       >
         {experiments.length > 0 ? (
@@ -317,13 +321,18 @@ export default async function AuditWorkspacePage({
             <CreateExperimentPanel
               auditId={audit.id}
               recommendations={recommendationOptions}
-              buttonLabel="Add first experiment"
+              buttonLabel={t("Add first experiment")}
             />
           }
         />
       </AuditWorkspaceGroup>
     </div>
   );
+}
+
+/** Keeps LTR values such as "35 / 100" in order inside RTL text (plain-string props cannot use <bdi>). */
+function isolateLtr(value: string) {
+  return `\u2066${value}\u2069`;
 }
 
 function getSectionAnchorId(sectionId: string) {

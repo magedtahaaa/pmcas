@@ -259,6 +259,13 @@ export function AuditsScreen({ clientId, role, onViewFindings }: AuditsScreenPro
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              {runs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                    {translate('No data checks yet. Run the first check above once data is imported.')}
+                  </td>
+                </tr>
+              ) : null}
               {runs.map((run) => {
                 const passCount = run.results.filter((r) => r.status === 'pass').length;
                 const failCount = run.results.filter((r) => r.status === 'fail').length;

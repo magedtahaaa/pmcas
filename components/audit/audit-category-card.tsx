@@ -14,11 +14,11 @@ import {
   WorkflowSnippet,
 } from "@/components/workflow/workflow-list-card";
 import {
-  formatAuditEnum,
   toBadgeConfidenceLevel,
   toBadgeRiskLevel,
 } from "@/lib/audits/format";
 import { formatDate, formatNullable } from "@/lib/brands/format";
+import { getI18n } from "@/lib/i18n/server";
 import type { VisualTone } from "@/lib/ui/visual-system";
 
 export type AuditCategoryCardItem = {
@@ -46,7 +46,7 @@ export type AuditCategoryCardItem = {
   };
 };
 
-export function AuditCategoryCard({
+export async function AuditCategoryCard({
   audit,
   primaryHref,
   primaryLabel,
@@ -62,18 +62,19 @@ export function AuditCategoryCard({
   }>;
   tone?: VisualTone;
 }) {
+  const { t, locale } = await getI18n();
   const risk = toBadgeRiskLevel(audit.overallRisk);
   const confidence = toBadgeConfidenceLevel(audit.overallConfidence);
 
   return (
     <WorkflowItemCard
-      title={audit.title}
+      title={t(audit.title)}
       href={primaryHref}
-      actionLabel={primaryLabel}
+      actionLabel={t(primaryLabel)}
       tone={tone}
       description={
         <>
-          {audit.brand.name} · {formatDate(audit.auditDate)}
+          {audit.brand.name} · {formatDate(audit.auditDate, locale)}
         </>
       }
       badges={
@@ -81,39 +82,39 @@ export function AuditCategoryCard({
           {typeof audit.overallScore === "number" ? (
             <ScoreBadge score={audit.overallScore} />
           ) : (
-            <Badge variant="neutral">Not scored</Badge>
+            <Badge variant="neutral">{t("Not scored")}</Badge>
           )}
-          {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">No risk</Badge>}
+          {risk ? <RiskBadge risk={risk} /> : <Badge variant="neutral">{t("No risk")}</Badge>}
           {confidence ? (
             <ConfidenceBadge confidence={confidence} />
           ) : (
-            <Badge variant="neutral">No confidence</Badge>
+            <Badge variant="neutral">{t("No confidence")}</Badge>
           )}
           <StatusBadge status="draft" />
           {audit.scalingReadiness ? (
-            <Badge variant="outline">{formatAuditEnum(audit.scalingReadiness)}</Badge>
+            <Badge variant="outline">{t(audit.scalingReadiness)}</Badge>
           ) : null}
         </>
       }
     >
       <WorkflowMetaGrid className="sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
-        <WorkflowMetaItem label="Brand">{audit.brand.name}</WorkflowMetaItem>
-        <WorkflowMetaItem label="Market">{formatNullable(audit.brand.market)}</WorkflowMetaItem>
-        <WorkflowMetaItem label="Responses">{audit._count.responses}</WorkflowMetaItem>
-        <WorkflowMetaItem label="Findings">{audit._count.findings}</WorkflowMetaItem>
-        <WorkflowMetaItem label="Recommendations">{audit._count.recommendations}</WorkflowMetaItem>
-        <WorkflowMetaItem label="Experiments">{audit._count.experiments}</WorkflowMetaItem>
+        <WorkflowMetaItem label={t("Brand")}>{audit.brand.name}</WorkflowMetaItem>
+        <WorkflowMetaItem label={t("Market")}>{t(formatNullable(audit.brand.market))}</WorkflowMetaItem>
+        <WorkflowMetaItem label={t("Responses")}>{audit._count.responses}</WorkflowMetaItem>
+        <WorkflowMetaItem label={t("Findings")}>{audit._count.findings}</WorkflowMetaItem>
+        <WorkflowMetaItem label={t("Recommendations")}>{audit._count.recommendations}</WorkflowMetaItem>
+        <WorkflowMetaItem label={t("Experiments")}>{audit._count.experiments}</WorkflowMetaItem>
       </WorkflowMetaGrid>
 
-      {audit.summary ? <WorkflowSnippet label="Audit summary">{audit.summary}</WorkflowSnippet> : null}
+      {audit.summary ? <WorkflowSnippet label={t("Audit summary")}>{t(audit.summary)}</WorkflowSnippet> : null}
 
       {secondaryActions && secondaryActions.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {secondaryActions.map((action) => (
             <Button key={action.href} asChild variant="outline" size="sm">
               <Link href={action.href}>
-                {action.label}
-                <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                {t(action.label)}
+                <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
               </Link>
             </Button>
           ))}

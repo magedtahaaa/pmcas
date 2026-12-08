@@ -1,14 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 
+import { useSubmitWithoutReset } from "@/lib/ui/use-submit-without-reset";
 import { businessModelOptions, type BusinessModelValue } from "@/lib/brands/constants";
 import {
   initialBrandFormState,
   type BrandFormField,
   type BrandFormState,
 } from "@/lib/brands/validation";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,12 +37,12 @@ type BrandFormAction = (
   formData: FormData,
 ) => Promise<BrandFormState>;
 
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ label, pending }: { label: string; pending: boolean }) {
+  const { t } = useI18n();
 
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Saving..." : label}
+      {pending ? t("Saving...") : label}
     </Button>
   );
 }
@@ -61,26 +62,31 @@ function getFieldError(state: BrandFormState, field: BrandFormField) {
 export function BrandForm({
   action,
   defaultValues,
-  title = "Brand context",
-  submitLabel = "Save brand",
+  title,
+  submitLabel,
   onCancel,
 }: {
   action: BrandFormAction;
   defaultValues?: BrandFormValues;
+  /** Already-translated heading; defaults to "Brand context". */
   title?: string;
+  /** Already-translated submit label; defaults to "Save brand". */
   submitLabel?: string;
   onCancel?: () => void;
 }) {
+  const { t } = useI18n();
   const [state, formAction] = useActionState(action, initialBrandFormState);
+  // Keep typed values when validation fails (a <form action> would clear them).
+  const submit = useSubmitWithoutReset(formAction);
   const mainChannelsValue = defaultValues?.mainChannels?.join(", ") ?? "";
 
   return (
     <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle>{title ?? t("Brand context")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="grid gap-5" noValidate>
+        <form onSubmit={submit.onSubmit} className="grid gap-5" noValidate>
           {state.message ? (
             <div
               className={cn(
@@ -96,35 +102,36 @@ export function BrandForm({
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="name">Brand name</Label>
+              <Label htmlFor="name">{t("Brand name")}</Label>
               <Input
                 id="name"
                 name="name"
                 defaultValue={defaultValues?.name ?? ""}
-                placeholder="Example: Najd Home Essentials"
+                placeholder={t("Example: Najd Home Essentials")}
                 aria-invalid={Boolean(getFieldError(state, "name"))}
               />
               <FieldError message={getFieldError(state, "name")} />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="industry">Industry</Label>
+              <Label htmlFor="industry">{t("Industry")}</Label>
               <Input
                 id="industry"
                 name="industry"
                 defaultValue={defaultValues?.industry ?? ""}
-                placeholder="Example: Home and lifestyle e-commerce"
+                placeholder={t("Example: Home and lifestyle e-commerce")}
               />
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="website">Website</Label>
+              <Label htmlFor="website">{t("Website")}</Label>
               <Input
                 id="website"
                 name="website"
                 type="url"
+                dir="ltr"
                 defaultValue={defaultValues?.website ?? ""}
                 placeholder="https://example.com"
                 aria-invalid={Boolean(getFieldError(state, "website"))}
@@ -133,19 +140,19 @@ export function BrandForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="market">Market</Label>
+              <Label htmlFor="market">{t("Market")}</Label>
               <Input
                 id="market"
                 name="market"
                 defaultValue={defaultValues?.market ?? ""}
-                placeholder="Example: Saudi Arabia"
+                placeholder={t("Example: Saudi Arabia")}
               />
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="businessModel">Business model</Label>
+              <Label htmlFor="businessModel">{t("Business model")}</Label>
               <select
                 id="businessModel"
                 name="businessModel"
@@ -154,11 +161,11 @@ export function BrandForm({
                 aria-invalid={Boolean(getFieldError(state, "businessModel"))}
               >
                 <option value="" disabled>
-                  Select business model
+                  {t("Select business model")}
                 </option>
                 {businessModelOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -166,7 +173,7 @@ export function BrandForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="mainChannels">Main channels</Label>
+              <Label htmlFor="mainChannels">{t("Main channels")}</Label>
               <Input
                 id="mainChannels"
                 name="mainChannels"
@@ -178,7 +185,7 @@ export function BrandForm({
 
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="monthlyAdSpend">Monthly ad spend</Label>
+              <Label htmlFor="monthlyAdSpend">{t("Monthly ad spend")}</Label>
               <Input
                 id="monthlyAdSpend"
                 name="monthlyAdSpend"
@@ -193,7 +200,7 @@ export function BrandForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="monthlyRevenue">Monthly revenue</Label>
+              <Label htmlFor="monthlyRevenue">{t("Monthly revenue")}</Label>
               <Input
                 id="monthlyRevenue"
                 name="monthlyRevenue"
@@ -208,7 +215,7 @@ export function BrandForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="averageOrderValue">Average order value</Label>
+              <Label htmlFor="averageOrderValue">{t("Average order value")}</Label>
               <Input
                 id="averageOrderValue"
                 name="averageOrderValue"
@@ -224,32 +231,32 @@ export function BrandForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="mainGoal">Main goal</Label>
+            <Label htmlFor="mainGoal">{t("Main goal")}</Label>
             <Textarea
               id="mainGoal"
               name="mainGoal"
               defaultValue={defaultValues?.mainGoal ?? ""}
-              placeholder="Example: Improve conversion efficiency before scaling paid media."
+              placeholder={t("Example: Improve conversion efficiency before scaling paid media.")}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">{t("Notes")}</Label>
             <Textarea
               id="notes"
               name="notes"
               defaultValue={defaultValues?.notes ?? ""}
-              placeholder="Capture constraints, known funnel issues, team context, and available data sources."
+              placeholder={t("Capture constraints, known funnel issues, team context, and available data sources.")}
             />
           </div>
 
           <div className="flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
             {onCancel ? (
               <Button type="button" variant="outline" onClick={onCancel}>
-                Cancel
+                {t("Cancel")}
               </Button>
             ) : null}
-            <SubmitButton label={submitLabel} />
+            <SubmitButton label={submitLabel ?? t("Save brand")} pending={submit.pending} />
           </div>
         </form>
       </CardContent>

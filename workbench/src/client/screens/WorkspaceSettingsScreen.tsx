@@ -1,5 +1,8 @@
 import { PortalRequests } from '../components/PortalRequests.tsx';
+import { ReportBrandingPanel } from '../components/ReportBrandingPanel.tsx';
 import { translate } from '../localize.ts';
+import { formatLocalDateTime } from '../period.ts';
+import { describeActivity } from '../activity.ts';
 import React, { useEffect, useState } from 'react';
 import { Plus, Shield, Sliders } from 'lucide-react';
 import { ApiError, apiFetch } from '../api.ts';
@@ -238,6 +241,8 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
       )}
 
       <PortalRequests workspaceId={workspaceId} onChanged={() => { void loadSettings(); onClientCreated(); }} />
+
+      {data && <ReportBrandingPanel workspaceId={workspaceId} branding={data.workspace.reportBranding} onSaved={() => { void loadSettings(); }} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Create Client */}
@@ -561,12 +566,12 @@ export function WorkspaceSettingsScreen({ workspaceId, onClientCreated }: Worksp
               {data.activityLog.map((log) => (
                 <tr key={log.id}>
                   <td className="py-2.5 px-6 font-mono text-slate-500 whitespace-nowrap">
-                    {translate(log.createdAt.slice(0, 19).replace('T', ' '))}
+                    {formatLocalDateTime(log.createdAt, true)}
                   </td>
                   <td className="py-2.5 px-3 font-mono">{translate(log.actorEmail)}</td>
                   <td className="py-2.5 px-3 font-mono">{translate(log.event)}</td>
                   <td className="py-2.5 px-3 font-mono text-slate-500">{translate(log.scope)}</td>
-                  <td className="py-2.5 px-6">{translate(log.details)}</td>
+                  <td className="py-2.5 px-6">{describeActivity(log.details)}</td>
                 </tr>
               ))}
             </tbody>

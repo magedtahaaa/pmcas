@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, ClipboardList } from "lucide-react";
 
 import { formatAuditEnum, toBadgeConfidenceLevel, toWorkflowStatus } from "@/lib/audits/format";
+import { getAuditSectionName } from "@/lib/findings/constants";
+import { getI18n } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 import { ConfidenceBadge } from "@/components/layout/confidence-badge";
 import { StatusBadge } from "@/components/layout/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +28,7 @@ export type FindingPreviewItem = {
   businessImpact: string;
 };
 
-function SeverityBadge({ severity }: { severity: string }) {
+function SeverityBadge({ severity, t }: { severity: string; t: Translate }) {
   const variant =
     severity === "CRITICAL" ? "danger" : severity === "LOW" ? "neutral" : "warning";
   const className =
@@ -33,12 +36,12 @@ function SeverityBadge({ severity }: { severity: string }) {
 
   return (
     <Badge variant={variant} className={className}>
-      {formatAuditEnum(severity)}
+      {t(formatAuditEnum(severity))}
     </Badge>
   );
 }
 
-export function FindingsPreview({
+export async function FindingsPreview({
   findings,
   embedded = false,
   emptyAction,
@@ -47,6 +50,7 @@ export function FindingsPreview({
   embedded?: boolean;
   emptyAction?: ReactNode;
 }) {
+  const { t } = await getI18n();
   const content = (
     <CardContent className={embedded ? "p-0" : undefined}>
       {findings.length > 0 ? (
@@ -67,36 +71,36 @@ export function FindingsPreview({
                         href={`/findings/${finding.id}`}
                         className="block break-words text-sm font-semibold leading-6 text-foreground hover:text-primary"
                       >
-                        {finding.title}
+                        {t(finding.title)}
                       </Link>
                       <div className="flex flex-wrap gap-2">
-                        <SeverityBadge severity={finding.severity} />
+                        <SeverityBadge severity={finding.severity} t={t} />
                         {confidence ? <ConfidenceBadge confidence={confidence} /> : null}
                         {status ? <StatusBadge status={status} /> : null}
                       </div>
                     </div>
 
                     <WorkflowMetaGrid className="sm:grid-cols-2 xl:grid-cols-3">
-                      <WorkflowMetaItem label="Section">
-                        {formatAuditEnum(finding.sectionKey)}
+                      <WorkflowMetaItem label={t("Section")}>
+                        {t(getAuditSectionName(finding.sectionKey))}
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Severity">
-                        <SeverityBadge severity={finding.severity} />
+                      <WorkflowMetaItem label={t("Severity")}>
+                        <SeverityBadge severity={finding.severity} t={t} />
                       </WorkflowMetaItem>
-                      <WorkflowMetaItem label="Status">
-                        {status ? <StatusBadge status={status} /> : "Not set"}
+                      <WorkflowMetaItem label={t("Status")}>
+                        {status ? <StatusBadge status={status} /> : t("Not set")}
                       </WorkflowMetaItem>
                     </WorkflowMetaGrid>
 
-                    <WorkflowSnippet label="Business impact">
-                      {finding.businessImpact}
+                    <WorkflowSnippet label={t("Business impact")}>
+                      {t(finding.businessImpact)}
                     </WorkflowSnippet>
                   </div>
 
                   <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
                     <Link href={`/findings/${finding.id}`}>
-                      Open finding
-                      <ArrowUpRight className="ms-2 h-4 w-4" aria-hidden="true" />
+                      {t("Open finding")}
+                      <ArrowUpRight className="ms-2 h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
                   </Button>
                 </div>
@@ -107,9 +111,9 @@ export function FindingsPreview({
       ) : (
         <div className="flex min-h-40 flex-col items-center justify-center rounded-md border border-dashed bg-muted/10 p-6 text-center">
           <ClipboardList className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium">No findings yet</p>
+          <p className="text-sm font-medium">{t("No findings yet")}</p>
           <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-            Existing audit findings will appear here once they are captured manually.
+            {t("Existing audit findings will appear here once they are captured manually.")}
           </p>
           {emptyAction ? <div className="mt-4">{emptyAction}</div> : null}
         </div>
@@ -124,9 +128,9 @@ export function FindingsPreview({
   return (
     <Card>
       <CardHeader className="gap-1">
-        <CardTitle>Findings</CardTitle>
+        <CardTitle>{t("Findings")}</CardTitle>
         <p className="text-sm leading-6 text-muted-foreground">
-          Problems and opportunities currently linked to this audit.
+          {t("Problems and opportunities currently linked to this audit.")}
         </p>
       </CardHeader>
       {content}

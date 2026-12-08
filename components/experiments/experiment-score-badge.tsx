@@ -1,4 +1,7 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n/client";
 
 function getScoreVariant(value: number) {
   if (value >= 4) {
@@ -19,5 +22,11 @@ export function ExperimentScoreBadge({
   label: string;
   value: number;
 }) {
-  return <Badge variant={getScoreVariant(value)}>{`${label}: ${value}/5`}</Badge>;
+  const { t } = useI18n();
+
+  return (
+    <Badge variant={getScoreVariant(value)}>
+      {t(label)}: <bdi dir="ltr">{value}/5</bdi>
+    </Badge>
+  );
 }

@@ -32,6 +32,15 @@ export interface Workspace {
   defaultTimezone: string;
   defaultLocale: 'en' | 'ar';
   createdAt: string;
+  /** Partner identity shown on client reports. Absent: reports carry PMCAS branding only. */
+  reportBranding?: WorkspaceReportBranding | null;
+}
+
+export interface WorkspaceReportBranding {
+  partnerName: string;
+  /** Canonical PNG, JPEG or WebP data URL, or null for a name-only header. */
+  logoDataUrl: string | null;
+  updatedAt: string;
 }
 
 export interface Client {

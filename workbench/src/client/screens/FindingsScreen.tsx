@@ -1,4 +1,6 @@
 import { translate } from '../localize.ts';
+import { formatLocalDateTime } from '../period.ts';
+import { describeFindingNote } from '../activity.ts';
 import React, { useEffect, useState } from 'react';
 import { Clock, History, MessageSquarePlus } from 'lucide-react';
 import { ApiError, apiFetch } from '../api.ts';
@@ -447,11 +449,11 @@ export function FindingsScreen({ clientId, role }: FindingsScreenProps) {
                             {translate(' ')}· {translate(act.fromStatus)} → {translate(act.toStatus)}
                           </span>
                         )}
-                        <p className="text-slate-600 dark:text-slate-400 mt-0.5">{act.note}</p>
+                        <p className="text-slate-600 dark:text-slate-400 mt-0.5">{act.note ? describeFindingNote(act.note) : null}</p>
                       </div>
                       <span className="font-mono text-slate-400 shrink-0 flex items-center gap-1">
                         <Clock className="h-3 w-3" aria-hidden="true" />
-                        {translate(act.createdAt.slice(0, 16).replace('T', ' '))}
+                        {formatLocalDateTime(act.createdAt)}
                       </span>
                     </div>
                   ))}

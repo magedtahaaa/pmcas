@@ -343,7 +343,7 @@ test('AC-09 & AC-12: Export permission enforcement & CSV formula injection escap
     );
     assert.equal(allowed.status, 200);
     const mdText = await allowed.text();
-    assert.ok(mdText.includes('Velox Athletic Gear'));
+    assert.ok(mdText.includes('ركض للمستلزمات الرياضية'));
     assert.ok(mdText.includes('AUD-03'));
 
     // Formula escaping check (§11)

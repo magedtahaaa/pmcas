@@ -21,6 +21,7 @@ import {
   type RecommendationStatusValue,
 } from "@/lib/recommendations/constants";
 import { initialRecommendationFormState } from "@/lib/recommendations/validation";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export type RecommendationEditValues = {
@@ -40,6 +41,7 @@ export function RecommendationEditForm({
 }: {
   recommendation: RecommendationEditValues;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [values, setValues] = useState<RecommendationEditValues>(recommendation);
   const updateAction = updateRecommendationAction.bind(null, recommendation.id);
@@ -60,7 +62,7 @@ export function RecommendationEditForm({
   return (
     <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle>Edit recommendation</CardTitle>
+        <CardTitle>{t("Edit recommendation")}</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-5">
@@ -117,7 +119,7 @@ export function RecommendationEditForm({
               >
                 {recommendationPriorityOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -142,7 +144,7 @@ export function RecommendationEditForm({
               >
                 {recommendationOwnerOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -163,7 +165,7 @@ export function RecommendationEditForm({
               >
                 {recommendationStatusOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -188,7 +190,7 @@ export function RecommendationEditForm({
               >
                 {recommendationConfidenceOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -221,16 +223,16 @@ export function RecommendationEditForm({
                   state.ok ? "text-emerald-700" : "text-destructive",
                 )}
               >
-                {state.message}
+                {t(state.message)}
               </p>
             ) : (
               <p className="text-sm leading-6 text-muted-foreground">
-                Changes update the recommendation record only. Experiments are unchanged.
+                {t("Changes update the recommendation record only. Experiments are unchanged.")}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={resetFormValues}>
-                Reset
+                {t("Reset")}
               </Button>
               <SubmitButton />
             </div>
@@ -242,11 +244,12 @@ export function RecommendationEditForm({
 }
 
 function SubmitButton() {
+  const { t } = useI18n();
   const { pending } = useFormStatus();
 
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Saving..." : "Save changes"}
+      {pending ? t("Saving...") : t("Save changes")}
     </Button>
   );
 }
@@ -262,11 +265,13 @@ function FormField({
   error?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-2">
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <Label htmlFor={htmlFor}>{t(label)}</Label>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{t(error)}</p> : null}
     </div>
   );
 }

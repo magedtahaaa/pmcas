@@ -19,6 +19,7 @@ import {
   type FindingStatusValue,
 } from "@/lib/findings/constants";
 import { initialFindingFormState } from "@/lib/findings/validation";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export type FindingEditValues = {
@@ -33,6 +34,7 @@ export type FindingEditValues = {
 };
 
 export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [values, setValues] = useState<FindingEditValues>(finding);
   const updateAction = updateFindingAction.bind(null, finding.id);
@@ -53,7 +55,7 @@ export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Edit finding</CardTitle>
+        <CardTitle>{t("Edit finding")}</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-5">
@@ -132,7 +134,7 @@ export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
               >
                 {findingSeverityOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -157,7 +159,7 @@ export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
               >
                 {findingConfidenceOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -178,7 +180,7 @@ export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
               >
                 {findingStatusOptions.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
@@ -193,16 +195,18 @@ export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
                   state.ok ? "text-emerald-700" : "text-destructive",
                 )}
               >
-                {state.message}
+                {t(state.message)}
               </p>
             ) : (
               <p className="text-sm leading-6 text-muted-foreground">
-                Changes update the finding record only. Recommendations and experiments are unchanged.
+                {t(
+                  "Changes update the finding record only. Recommendations and experiments are unchanged.",
+                )}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={resetFormValues}>
-                Reset
+                {t("Reset")}
               </Button>
               <SubmitButton />
             </div>
@@ -214,11 +218,12 @@ export function FindingEditForm({ finding }: { finding: FindingEditValues }) {
 }
 
 function SubmitButton() {
+  const { t } = useI18n();
   const { pending } = useFormStatus();
 
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Saving..." : "Save changes"}
+      {pending ? t("Saving...") : t("Save changes")}
     </Button>
   );
 }
@@ -234,11 +239,13 @@ function FormField({
   error?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-2">
-      <Label htmlFor={htmlFor}>{label}</Label>
+      <Label htmlFor={htmlFor}>{t(label)}</Label>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{t(error)}</p> : null}
     </div>
   );
 }

@@ -4,14 +4,15 @@
   "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=../.env server.ts",
-    "start": "node --env-file-if-exists=../.env server.ts --production",
+    "dev": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=../.env server.ts",
+    "start": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=../.env server.ts --production",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/pmcas.test.ts tests/localization.test.ts tests/security.test.ts tests/metrics.test.ts tests/findings.test.ts",
     "test:postgres": "node tests/run-postgres-tests.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/readex-pro": "5.3.1",
     "@google/genai": "3.7.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
